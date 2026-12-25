@@ -1,0 +1,2196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>净心 · 戒色助手</title>
+<style>
+  :root {
+    --primary: #6C63FF;
+    --primary-light: #8B85FF;
+    --primary-dark: #4A43CC;
+    --secondary: #FF6584;
+    --accent: #43E8D8;
+    --gold: #FFD700;
+    --success: #4CAF50;
+    --warning: #FF9800;
+    --bg: #0D0D1A;
+    --bg-card: #141428;
+    --bg-glass: rgba(108,99,255,0.08);
+    --border: rgba(108,99,255,0.2);
+    --text: #F0EEFF;
+    --text-muted: rgba(240,238,255,0.55);
+    --shadow: 0 8px 40px rgba(108,99,255,0.25);
+    --glow: 0 0 30px rgba(108,99,255,0.4);
+  }
+  [data-theme="light"] {
+    --bg: #F5F4FF; --bg-card: #FFFFFF; --bg-glass: rgba(108,99,255,0.06);
+    --border: rgba(108,99,255,0.15); --text: #1A1A2E; --text-muted: rgba(26,26,46,0.5);
+    --shadow: 0 8px 40px rgba(108,99,255,0.15); --glow: 0 0 20px rgba(108,99,255,0.2);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: -apple-system,'PingFang SC','Noto Sans SC',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; transition:background .4s,color .4s; }
+  .app-frame { max-width:390px; margin:0 auto; min-height:100vh; position:relative; overflow:hidden; background:var(--bg); }
+  .bg-orbs { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  .orb { position:absolute; border-radius:50%; filter:blur(80px); opacity:.15; animation:floatOrb 8s ease-in-out infinite; }
+  .orb-1{width:300px;height:300px;background:var(--primary);top:-100px;right:-80px;}
+  .orb-2{width:200px;height:200px;background:var(--accent);bottom:100px;left:-60px;animation-delay:3s;}
+  .orb-3{width:150px;height:150px;background:var(--secondary);top:50%;left:50%;animation-delay:5s;}
+  @keyframes floatOrb{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-20px) scale(1.05);}}
+  .status-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 20px 6px;font-size:12px;font-weight:600;position:relative;z-index:10;}
+  .status-time{font-size:15px;font-weight:700;}
+  .status-icons{display:flex;gap:6px;align-items:center;}
+  .screen{display:none;min-height:calc(100vh - 80px);padding:0 0 100px;position:relative;z-index:1;}
+  .screen.active{display:block;animation:slideIn .35s cubic-bezier(.16,1,.3,1);}
+  @keyframes slideIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+  .bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:390px;background:var(--bg-card);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:12px 0 20px;z-index:100;backdrop-filter:blur(20px);}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:6px 12px;border-radius:12px;transition:all .25s;position:relative;}
+  .nav-item .nav-icon{font-size:22px;transition:transform .3s;}
+  .nav-item .nav-label{font-size:10px;color:var(--text-muted);font-weight:500;}
+  .nav-item.active .nav-icon{transform:scale(1.15);}
+  .nav-item.active .nav-label{color:var(--primary);font-weight:700;}
+  .nav-dot{position:absolute;top:4px;right:8px;width:6px;height:6px;background:var(--secondary);border-radius:50%;display:none;}
+  .nav-item.has-dot .nav-dot{display:block;}
+
+  /* ===== QUIZ OVERLAY ===== */
+  #quizOverlay {
+    position: fixed; inset: 0; background: var(--bg); z-index: 9999;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; overflow-y: auto;
+  }
+  .quiz-logo { font-size: 48px; margin-bottom: 8px; animation: logoPop .6s cubic-bezier(.16,1,.3,1) both; }
+  @keyframes logoPop { from{transform:scale(0) rotate(-10deg);opacity:0;} to{transform:scale(1) rotate(0);opacity:1;} }
+  .quiz-app-name { font-size: 24px; font-weight: 900; background: linear-gradient(135deg, var(--primary), var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom: 4px; }
+  .quiz-tagline { font-size: 13px; color: var(--text-muted); margin-bottom: 32px; }
+  .quiz-card {
+    width: 100%; max-width: 360px;
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 24px;
+    padding: 28px 24px; animation: floatIn .5s cubic-bezier(.16,1,.3,1) both;
+  }
+  .quiz-progress-wrap { display: flex; gap: 6px; margin-bottom: 24px; }
+  .quiz-progress-dot { flex: 1; height: 4px; border-radius: 2px; background: var(--border); transition: background .4s; }
+  .quiz-progress-dot.done { background: var(--primary); }
+  .quiz-progress-dot.active { background: var(--accent); }
+  .quiz-q-num { font-size: 11px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .quiz-question { font-size: 18px; font-weight: 800; line-height: 1.4; margin-bottom: 20px; }
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt {
+    padding: 14px 16px; border-radius: 14px;
+    background: var(--bg-glass); border: 2px solid var(--border);
+    cursor: pointer; font-size: 14px; font-weight: 600; transition: all .25s;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .quiz-opt:hover { border-color: var(--primary); background: rgba(108,99,255,0.12); transform: translateX(4px); }
+  .quiz-opt.selected { border-color: var(--primary); background: rgba(108,99,255,0.2); }
+  .quiz-opt-icon { font-size: 20px; }
+  .quiz-next-btn {
+    margin-top: 20px; width: 100%; padding: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border-radius: 16px; font-size: 15px; font-weight: 800;
+    cursor: pointer; text-align: center; transition: all .3s;
+    box-shadow: 0 4px 20px rgba(108,99,255,0.4); opacity: 0.4; pointer-events: none;
+  }
+  .quiz-next-btn.ready { opacity: 1; pointer-events: all; }
+  .quiz-next-btn.ready:hover { transform: translateY(-2px); box-shadow: var(--glow); }
+
+  /* Result Card */
+  .result-card { width: 100%; max-width: 360px; text-align: center; animation: floatIn .6s cubic-bezier(.16,1,.3,1) both; }
+  .result-emoji { font-size: 64px; display: block; margin-bottom: 12px; animation: resultBounce 1s ease-in-out infinite alternate; }
+  @keyframes resultBounce { from{transform:translateY(0);} to{transform:translateY(-10px);} }
+  .result-level-badge {
+    display: inline-block; padding: 6px 20px; border-radius: 30px; font-size: 14px; font-weight: 800;
+    margin-bottom: 16px;
+  }
+  .level-low  { background: rgba(76,175,80,0.2); color: #4CAF50; border: 1px solid #4CAF50; }
+  .level-mid  { background: rgba(255,152,0,0.2); color: #FF9800; border: 1px solid #FF9800; }
+  .level-high { background: rgba(255,101,132,0.2); color: var(--secondary); border: 1px solid var(--secondary); }
+  .result-title { font-size: 22px; font-weight: 900; margin-bottom: 8px; }
+  .result-desc { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 20px; }
+  .result-plan-card {
+    background: var(--bg-glass); border: 1px solid var(--border); border-radius: 20px;
+    padding: 20px; text-align: left; margin-bottom: 20px;
+  }
+  .result-plan-title { font-size: 13px; font-weight: 700; color: var(--accent); margin-bottom: 12px; letter-spacing: 1px; }
+  .result-plan-item { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; font-size: 13px; line-height: 1.5; }
+  .result-plan-item:last-child { margin-bottom: 0; }
+  .result-plan-bullet { font-size: 16px; flex-shrink: 0; }
+  .result-start-btn {
+    width: 100%; padding: 16px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    font-size: 16px; font-weight: 900; cursor: pointer; text-align: center;
+    box-shadow: var(--glow); transition: all .3s;
+  }
+  .result-start-btn:hover { transform: scale(1.02); }
+
+  /* Cards / Glass */
+  .card{background:var(--bg-card);border:1px solid var(--border);border-radius:20px;padding:20px;backdrop-filter:blur(10px);}
+  .glass-card{background:var(--bg-glass);border:1px solid var(--border);border-radius:20px;padding:20px;backdrop-filter:blur(20px);}
+
+  /* HOME */
+  .home-header{padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center;}
+  .greeting h2{font-size:22px;font-weight:700;}
+  .greeting p{font-size:13px;color:var(--text-muted);margin-top:2px;}
+  .header-actions{display:flex;gap:10px;}
+  .icon-btn{width:40px;height:40px;border-radius:12px;background:var(--bg-glass);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:all .25s;}
+  .icon-btn:hover{background:var(--primary);border-color:var(--primary);transform:scale(1.05);}
+  .counter-section{padding:24px 20px 16px;display:flex;flex-direction:column;align-items:center;}
+  .ring-container{position:relative;width:200px;height:200px;cursor:pointer;}
+  .ring-svg{transform:rotate(-90deg);}
+  .ring-bg{fill:none;stroke:var(--border);stroke-width:10;}
+  .ring-progress{fill:none;stroke:url(#ringGradient);stroke-width:10;stroke-linecap:round;stroke-dasharray:565;stroke-dashoffset:200;transition:stroke-dashoffset 1s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 8px rgba(108,99,255,.6));}
+  .ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  .ring-days{font-size:52px;font-weight:800;background:linear-gradient(135deg,var(--primary),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1;animation:countPulse 2s ease-in-out infinite;}
+  @keyframes countPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.02);}}
+  .ring-label{font-size:13px;color:var(--text-muted);margin-top:4px;}
+  .ring-sublabel{font-size:11px;color:var(--text-muted);opacity:.7;margin-top:2px;}
+  /* plan badge under ring */
+  .plan-badge{margin-top:10px;padding:5px 16px;border-radius:20px;font-size:12px;font-weight:700;display:inline-block;}
+
+  .quick-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px;margin-bottom:16px;}
+  .stat-card{background:var(--bg-glass);border:1px solid var(--border);border-radius:16px;padding:14px 10px;text-align:center;transition:all .3s;cursor:pointer;}
+  .stat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow);}
+  .stat-icon{font-size:22px;margin-bottom:6px;}
+  .stat-value{font-size:18px;font-weight:700;color:var(--primary);}
+  .stat-name{font-size:10px;color:var(--text-muted);margin-top:2px;}
+
+  .motivation-card{margin:0 20px 16px;background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(67,232,216,.1));border:1px solid var(--border);border-radius:20px;padding:20px;position:relative;overflow:hidden;cursor:pointer;transition:all .3s;}
+  .motivation-card::before{content:'❝';position:absolute;top:-10px;right:16px;font-size:60px;color:var(--primary);opacity:.2;font-family:serif;}
+  .motivation-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+  .motivation-card h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:8px;}
+  .motivation-card p{font-size:15px;line-height:1.6;color:var(--text);font-weight:500;}
+  .motivation-card .quote-author{font-size:12px;color:var(--text-muted);margin-top:10px;}
+  .motivation-refresh{position:absolute;top:16px;right:16px;font-size:16px;cursor:pointer;opacity:.6;}
+
+  .section-header{display:flex;justify-content:space-between;align-items:center;padding:0 20px;margin-bottom:12px;}
+  .section-title{font-size:16px;font-weight:700;}
+  .section-action{font-size:12px;color:var(--primary);cursor:pointer;font-weight:600;}
+
+  .task-list{padding:0 20px;display:flex;flex-direction:column;gap:10px;}
+  .task-item{display:flex;align-items:center;gap:12px;background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:all .25s;}
+  .task-item:hover{transform:translateX(4px);border-color:var(--primary);}
+  .task-item.completed{opacity:.6;}
+  .task-item.completed .task-name{text-decoration:line-through;}
+  .task-check{width:24px;height:24px;border-radius:8px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .2s;flex-shrink:0;}
+  .task-item.completed .task-check{background:var(--primary);border-color:var(--primary);}
+  .task-info{flex:1;}
+  .task-name{font-size:14px;font-weight:600;}
+  .task-desc{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .task-xp{font-size:11px;color:var(--gold);font-weight:600;}
+
+  /* EMERGENCY BTN */
+  .emergency-btn{margin:0 20px 16px;background:linear-gradient(135deg,rgba(255,101,132,.15),rgba(255,101,132,.05));border:1px solid rgba(255,101,132,.3);border-radius:16px;padding:16px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all .3s;}
+  .emergency-btn:hover{transform:scale(1.01);border-color:var(--secondary);box-shadow:0 4px 20px rgba(255,101,132,.2);}
+  .emergency-icon{font-size:28px;}
+  .emergency-text h4{font-size:14px;font-weight:700;color:var(--secondary);}
+  .emergency-text p{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+  /* PROGRESS SCREEN */
+  .progress-header{padding:20px 20px 0;}
+  .progress-header h2{font-size:22px;font-weight:700;}
+  .progress-header p{font-size:13px;color:var(--text-muted);margin-top:4px;}
+  .heatmap-section{padding:16px 20px;}
+  .heatmap-title{font-size:14px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;}
+  .heatmap-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .heatmap-day-label{font-size:9px;color:var(--text-muted);text-align:center;padding:2px 0;}
+  .heatmap-cell{aspect-ratio:1;border-radius:4px;background:var(--border);transition:all .2s;cursor:pointer;}
+  .heatmap-cell.level-1{background:rgba(108,99,255,.3);}
+  .heatmap-cell.level-2{background:rgba(108,99,255,.55);}
+  .heatmap-cell.level-3{background:rgba(108,99,255,.8);}
+  .heatmap-cell.level-4{background:var(--primary);box-shadow:0 0 6px rgba(108,99,255,.5);}
+  .heatmap-cell.today{border:2px solid var(--accent);}
+  .heatmap-cell:hover{transform:scale(1.3);z-index:10;}
+
+  /* Milestones - REVAMPED HUMOR STYLE */
+  .milestones-section{padding:0 20px 16px;}
+  .milestone-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);}
+  .milestone-item:last-child{border-bottom:none;}
+  .milestone-icon-wrap{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;background:var(--bg-glass);border:1px solid var(--border);transition:all .3s;}
+  .milestone-item.unlocked .milestone-icon-wrap{background:linear-gradient(135deg,var(--primary),var(--accent));border-color:transparent;box-shadow:var(--glow);animation:achievePulse 3s ease-in-out infinite;}
+  @keyframes achievePulse{0%,100%{box-shadow:0 0 10px rgba(108,99,255,.4);}50%{box-shadow:0 0 25px rgba(108,99,255,.7);}}
+  .milestone-info{flex:1;}
+  .milestone-name{font-size:15px;font-weight:700;}
+  .milestone-humor{font-size:11px;color:var(--accent);margin-top:2px;font-style:italic;}
+  .milestone-desc{font-size:11px;color:var(--text-muted);margin-top:3px;}
+  .milestone-progress{height:4px;background:var(--border);border-radius:2px;margin-top:8px;overflow:hidden;}
+  .milestone-bar{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:2px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+  .milestone-days{font-size:13px;font-weight:700;color:var(--primary);text-align:right;flex-shrink:0;padding-top:2px;}
+  .milestone-locked-icon{font-size:12px;color:var(--text-muted);}
+
+  .recovery-section{padding:0 20px 16px;}
+  .recovery-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .recovery-item{background:var(--bg-glass);border:1px solid var(--border);border-radius:16px;padding:14px;transition:all .3s;}
+  .recovery-item:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+  .recovery-icon{font-size:22px;margin-bottom:6px;}
+  .recovery-name{font-size:11px;color:var(--text-muted);}
+  .recovery-status{font-size:13px;font-weight:700;margin-top:4px;}
+  .recovery-bar-wrap{height:3px;background:var(--border);border-radius:2px;margin-top:6px;}
+  .recovery-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--primary),var(--accent));}
+
+  /* JOURNAL - ENHANCED FOR 戒色 */
+  .journal-header{padding:20px 20px 0;display:flex;justify-content:space-between;align-items:center;}
+  .journal-header h2{font-size:22px;font-weight:700;}
+  .add-btn{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:0 4px 15px rgba(108,99,255,.4);transition:all .3s;}
+  .add-btn:hover{transform:scale(1.1) rotate(90deg);box-shadow:var(--glow);}
+
+  /* Urge Level Gauge */
+  .urge-section{padding:14px 20px 0;}
+  .urge-label{font-size:13px;color:var(--text-muted);font-weight:600;margin-bottom:8px;}
+  .urge-track{display:flex;gap:6px;align-items:center;}
+  .urge-bar-bg{flex:1;height:10px;background:var(--border);border-radius:5px;overflow:hidden;position:relative;}
+  .urge-bar-fill{height:100%;border-radius:5px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+  .urge-steps{display:flex;gap:6px;}
+  .urge-step{width:32px;height:32px;border-radius:10px;background:var(--bg-glass);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;transition:all .2s;font-weight:700;font-size:11px;}
+  .urge-step:hover,.urge-step.active{border-color:var(--secondary);background:rgba(255,101,132,.15);}
+
+  .mood-section{padding:14px 20px 0;}
+  .mood-label{font-size:13px;color:var(--text-muted);margin-bottom:10px;font-weight:600;}
+  .mood-grid{display:flex;gap:8px;}
+  .mood-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:var(--bg-glass);border:2px solid transparent;cursor:pointer;transition:all .25s;}
+  .mood-item:hover,.mood-item.active{border-color:var(--primary);background:rgba(108,99,255,.1);transform:translateY(-2px);}
+  .mood-emoji{font-size:24px;}
+  .mood-name{font-size:9px;color:var(--text-muted);}
+
+  /* Prompt hints */
+  .journal-prompts{padding:10px 20px 0;}
+  .prompt-chip{display:inline-block;padding:5px 12px;border-radius:20px;background:rgba(255,101,132,.12);border:1px solid rgba(255,101,132,.25);font-size:11px;color:var(--secondary);cursor:pointer;margin:0 4px 6px 0;transition:all .2s;}
+  .prompt-chip:hover{background:rgba(255,101,132,.25);}
+
+  .journal-input-section{padding:10px 20px 16px;}
+  .journal-textarea{width:100%;min-height:110px;background:var(--bg-glass);border:1px solid var(--border);border-radius:16px;padding:16px;color:var(--text);font-family:inherit;font-size:14px;line-height:1.6;resize:none;outline:none;transition:all .25s;}
+  .journal-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(108,99,255,.1);}
+  .journal-textarea::placeholder{color:var(--text-muted);}
+  .journal-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .journal-tag{padding:6px 12px;border-radius:20px;background:var(--bg-glass);border:1px solid var(--border);font-size:12px;cursor:pointer;transition:all .2s;}
+  .journal-tag:hover,.journal-tag.active{background:var(--primary);border-color:var(--primary);}
+  .save-btn{margin-left:auto;padding:6px 18px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:20px;font-size:13px;font-weight:700;cursor:pointer;transition:all .3s;box-shadow:0 4px 15px rgba(108,99,255,.3);}
+  .save-btn:hover{transform:scale(1.05);box-shadow:var(--glow);}
+
+  .journal-list{padding:0 20px;display:flex;flex-direction:column;gap:12px;}
+  .journal-entry{background:var(--bg-glass);border:1px solid var(--border);border-radius:16px;padding:16px;cursor:pointer;transition:all .3s;}
+  .journal-entry:hover{transform:translateY(-2px);border-color:var(--primary);}
+  .journal-entry-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+  .journal-date{font-size:12px;color:var(--text-muted);}
+  .journal-mood-badge{font-size:20px;}
+  .journal-preview{font-size:13px;line-height:1.5;color:var(--text);opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .journal-tags-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+  .journal-tag-badge{padding:2px 8px;border-radius:10px;background:rgba(108,99,255,.15);border:1px solid rgba(108,99,255,.3);font-size:10px;color:var(--primary);}
+  .urge-badge{background:rgba(255,101,132,.15);border-color:rgba(255,101,132,.3);color:var(--secondary);}
+
+  /* TOOLS */
+  .tools-header{padding:20px 20px 0;}
+  .tools-header h2{font-size:22px;font-weight:700;}
+  .tools-header p{font-size:13px;color:var(--text-muted);margin-top:4px;}
+  .breathe-section{padding:20px;}
+  .breathe-card{background:linear-gradient(135deg,rgba(108,99,255,.15),rgba(67,232,216,.1));border:1px solid var(--border);border-radius:24px;padding:30px 20px;text-align:center;position:relative;overflow:hidden;}
+  .breathe-circle-wrap{position:relative;display:inline-block;margin:10px 0 20px;}
+  .breathe-circle{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,rgba(108,99,255,.3),rgba(67,232,216,.2));border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;font-size:40px;cursor:pointer;transition:all .3s;position:relative;z-index:2;}
+  .breathe-ring{position:absolute;inset:-15px;border-radius:50%;border:2px solid rgba(108,99,255,.3);animation:breathePulse 4s ease-in-out infinite;}
+  .breathe-ring-2{position:absolute;inset:-30px;border-radius:50%;border:1px solid rgba(108,99,255,.15);animation:breathePulse 4s ease-in-out infinite 1s;}
+  @keyframes breathePulse{0%,100%{transform:scale(1);opacity:.8;}50%{transform:scale(1.2);opacity:.2;}}
+  .breathe-title{font-size:16px;font-weight:700;margin-bottom:6px;}
+  .breathe-subtitle{font-size:12px;color:var(--text-muted);}
+  .breathe-start{display:inline-block;margin-top:16px;padding:10px 28px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:25px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 20px rgba(108,99,255,.4);transition:all .3s;}
+  .breathe-start:hover{transform:translateY(-2px);box-shadow:var(--glow);}
+  .tools-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px 16px;}
+  .tool-card{background:var(--bg-glass);border:1px solid var(--border);border-radius:20px;padding:20px 16px;cursor:pointer;transition:all .3s;text-align:center;}
+  .tool-card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:var(--primary);}
+  .tool-card-icon{font-size:32px;margin-bottom:10px;}
+  .tool-card-name{font-size:14px;font-weight:700;margin-bottom:4px;}
+  .tool-card-desc{font-size:11px;color:var(--text-muted);line-height:1.4;}
+  .tool-card-badge{display:inline-block;margin-top:8px;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:700;}
+  .badge-free{background:rgba(76,175,80,.2);color:#4CAF50;}
+  .badge-hot{background:rgba(255,101,132,.2);color:var(--secondary);}
+  .badge-new{background:rgba(67,232,216,.2);color:var(--accent);}
+
+  /* PROFILE */
+  .profile-header{padding:24px 20px 16px;text-align:center;}
+  .avatar-wrap{position:relative;display:inline-block;margin-bottom:12px;}
+  .avatar{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--primary);animation:avatarGlow 3s ease-in-out infinite;}
+  @keyframes avatarGlow{0%,100%{box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--primary);}50%{box-shadow:0 0 0 4px var(--bg),0 0 0 8px var(--primary),0 0 20px rgba(108,99,255,.3);}}
+  .level-badge{position:absolute;bottom:-4px;right:-4px;background:linear-gradient(135deg,var(--gold),#FFA500);border-radius:10px;padding:2px 8px;font-size:11px;font-weight:800;color:#000;border:2px solid var(--bg);}
+  .profile-name{font-size:20px;font-weight:800;}
+  .profile-title{font-size:13px;color:var(--primary);margin-top:4px;font-weight:600;}
+  .xp-bar-section{padding:0 20px;margin-bottom:16px;}
+  .xp-info{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  .xp-bar-wrap{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+  .xp-bar{height:100%;background:linear-gradient(90deg,var(--primary),var(--gold));border-radius:4px;width:68%;transition:width 1s;box-shadow:0 0 10px rgba(108,99,255,.4);}
+  .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px 16px;}
+  .pstat-card{background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:14px 8px;text-align:center;}
+  .pstat-value{font-size:20px;font-weight:800;color:var(--primary);}
+  .pstat-label{font-size:10px;color:var(--text-muted);margin-top:3px;}
+  .settings-list{padding:0 20px;}
+  .settings-item{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:all .2s;}
+  .settings-item:hover{padding-left:6px;}
+  .settings-item:last-child{border-bottom:none;}
+  .settings-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .settings-text{flex:1;}
+  .settings-name{font-size:14px;font-weight:600;}
+  .settings-desc{font-size:11px;color:var(--text-muted);}
+  .settings-arrow{color:var(--text-muted);font-size:14px;}
+  .toggle-wrap{display:flex;align-items:center;gap:8px;}
+  .toggle{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:all .3s;}
+  .toggle.on{background:var(--primary);}
+  .toggle::after{content:'';position:absolute;width:18px;height:18px;background:white;border-radius:50%;top:3px;left:3px;transition:all .3s cubic-bezier(.16,1,.3,1);box-shadow:0 2px 6px rgba(0,0,0,.3);}
+  .toggle.on::after{transform:translateX(20px);}
+
+  .float-in{animation:floatIn .5s cubic-bezier(.16,1,.3,1) both;}
+  @keyframes floatIn{from{opacity:0;transform:translateY(20px) scale(.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .theme-fab{position:fixed;bottom:90px;right:16px;width:44px;height:44px;background:var(--bg-card);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;box-shadow:var(--shadow);z-index:200;transition:all .3s;}
+  .theme-fab:hover{transform:scale(1.1) rotate(20deg);}
+  .streak-fire{display:inline-block;animation:fireDance .8s ease-in-out infinite alternate;}
+  @keyframes fireDance{from{transform:scale(1) rotate(-3deg);}to{transform:scale(1.1) rotate(3deg);}}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:1000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;}
+  .modal-overlay.open{opacity:1;pointer-events:all;}
+  .modal-sheet{background:var(--bg-card);border-radius:24px 24px 0 0;padding:24px 24px 40px;width:100%;max-width:390px;transform:translateY(100%);transition:transform .4s cubic-bezier(.16,1,.3,1);}
+  .modal-overlay.open .modal-sheet{transform:translateY(0);}
+  .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px;}
+  .modal-title{font-size:18px;font-weight:800;color:var(--secondary);margin-bottom:6px;}
+  .modal-subtitle{font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.5;}
+  .modal-options{display:flex;flex-direction:column;gap:10px;}
+  .modal-option{display:flex;align-items:center;gap:14px;background:var(--bg-glass);border:1px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;transition:all .25s;}
+  .modal-option:hover{border-color:var(--primary);transform:translateX(4px);}
+  .modal-option-icon{font-size:28px;}
+  .modal-option-info h4{font-size:14px;font-weight:700;}
+  .modal-option-info p{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .toast{position:fixed;top:60px;left:50%;transform:translateX(-50%) translateY(-20px);background:var(--primary);color:white;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;z-index:500;opacity:0;transition:all .4s cubic-bezier(.16,1,.3,1);white-space:nowrap;box-shadow:var(--glow);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ===== CHECKIN OVERLAY ===== */
+  #checkinOverlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.82); z-index: 8888;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px; backdrop-filter: blur(8px);
+  }
+  #checkinOverlay.open { display: flex; }
+  .checkin-card {
+    width: 100%; max-width: 360px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 28px; padding: 32px 24px;
+    animation: floatIn .45s cubic-bezier(.16,1,.3,1) both; text-align: center;
+  }
+  .checkin-emoji { font-size: 52px; display: block; margin-bottom: 10px; animation: logoPop .5s both; }
+  .checkin-title { font-size: 13px; font-weight: 700; color: var(--accent); letter-spacing: 1px; margin-bottom: 8px; text-transform: uppercase; }
+  .checkin-question { font-size: 19px; font-weight: 800; line-height: 1.45; margin-bottom: 28px; color: var(--text); }
+  .checkin-btns { display: flex; flex-direction: column; gap: 12px; }
+  .checkin-btn {
+    padding: 16px 20px; border-radius: 16px; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: all .25s; border: 2px solid transparent;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .checkin-btn-pos {
+    background: linear-gradient(135deg,rgba(76,175,80,.18),rgba(67,232,216,.12));
+    border-color: rgba(76,175,80,.4); color: #4CAF50;
+  }
+  .checkin-btn-pos:hover { background: rgba(76,175,80,.28); transform: scale(1.02); }
+  .checkin-btn-neg {
+    background: linear-gradient(135deg,rgba(255,101,132,.15),rgba(255,152,0,.1));
+    border-color: rgba(255,101,132,.35); color: var(--secondary);
+  }
+  .checkin-btn-neg:hover { background: rgba(255,101,132,.25); transform: scale(1.02); }
+  .checkin-btn-icon { font-size: 22px; flex-shrink: 0; }
+
+  /* ===== REACTION POPUP ===== */
+  #reactionPopup {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9000;
+    display: none; align-items: center; justify-content: center;
+    padding: 24px; backdrop-filter: blur(6px);
+  }
+  #reactionPopup.open { display: flex; }
+  .reaction-card {
+    width: 100%; max-width: 320px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 28px; padding: 36px 24px;
+    animation: floatIn .4s cubic-bezier(.16,1,.3,1) both; text-align: center;
+  }
+  .reaction-emoji { font-size: 64px; display: block; margin-bottom: 16px; animation: resultBounce 1s ease-in-out infinite alternate; }
+  .reaction-msg { font-size: 22px; font-weight: 900; line-height: 1.4; margin-bottom: 8px; }
+  .reaction-sub { font-size: 14px; color: var(--text-muted); line-height: 1.6; margin-bottom: 24px; }
+  .reaction-ok-btn {
+    padding: 14px 40px; border-radius: 20px; font-size: 15px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg,var(--primary),var(--accent)); box-shadow: var(--glow);
+    transition: all .3s; display: inline-block;
+  }
+  .reaction-ok-btn:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+<div class="app-frame" id="app">
+
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:#6C63FF"/>
+        <stop offset="100%" style="stop-color:#43E8D8"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <!-- ============================= QUIZ OVERLAY ============================= -->
+  <div id="quizOverlay">
+    <div class="quiz-logo">🧘</div>
+    <div class="quiz-app-name">净心 · 戒色助手</div>
+    <div class="quiz-tagline">先了解你，再帮助你</div>
+
+    <!-- Q1-Q5 cards, shown one at a time -->
+    <div class="quiz-card" id="quizCard" style="display:none">
+      <div class="quiz-progress-wrap" id="quizDots"></div>
+      <div class="quiz-q-num" id="quizQNum">问题 1 / 5</div>
+      <div class="quiz-question" id="quizQText"></div>
+      <div class="quiz-options" id="quizOpts"></div>
+      <div class="quiz-next-btn" id="quizNextBtn" onclick="quizNext()">下一题 →</div>
+    </div>
+
+    <!-- Result card -->
+    <div class="result-card" id="resultCard" style="display:none">
+      <span class="result-emoji" id="resultEmoji"></span>
+      <div class="result-level-badge" id="resultBadge"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-desc" id="resultDesc"></div>
+      <div class="result-plan-card">
+        <div class="result-plan-title">📋 你的专属戒色方案</div>
+        <div id="resultPlanItems"></div>
+      </div>
+      <div class="result-start-btn" onclick="enterApp()">开始我的戒色之旅 🔥</div>
+    </div>
+  </div>
+
+  <!-- STATUS BAR (minimal, no icons) -->
+  <div class="status-bar" id="statusBar" style="display:none;justify-content:center;">
+    <span class="status-time" style="font-size:12px;opacity:.4">净心 · 戒色助手</span>
+  </div>
+
+  <!-- ===================== HOME ===================== -->
+  <div class="screen" id="screen-home">
+    <div class="home-header float-in">
+      <div class="greeting">
+        <h2 id="homeGreeting">兄弟，撑住！ 💪</h2>
+        <p id="homeSubtitle">今天刚重置，从零开始！</p>
+      </div>
+      <div class="header-actions">
+        <div class="icon-btn" onclick="openModal()">🆘</div>
+        <div class="icon-btn" onclick="showToast('🔔 提醒已设置')">🔔</div>
+      </div>
+    </div>
+    <div class="counter-section">
+      <div class="ring-container" onclick="showToast('开始你的第1天吧！')">
+        <svg class="ring-svg" width="200" height="200" viewBox="0 0 200 200">
+          <circle class="ring-bg" cx="100" cy="100" r="90"/>
+          <circle class="ring-progress" id="ringProgress" cx="100" cy="100" r="90"/>
+        </svg>
+        <div class="ring-center">
+          <div class="ring-days" id="dayCount">0</div>
+          <div class="ring-label">天 · 没破戒</div>
+          <div class="ring-sublabel" id="ringGoalLabel">目标 90 天</div>
+        </div>
+      </div>
+      <div class="plan-badge" id="planBadgeHome"></div>
+    </div>
+    <div class="quick-stats">
+      <div class="stat-card" onclick="switchTab('progress')">
+        <div class="stat-icon"><span class="streak-fire">🔥</span></div>
+        <div class="stat-value">0</div>
+        <div class="stat-name">连续天数</div>
+      </div>
+      <div class="stat-card" onclick="showToast('⭐ 等级 ' + getLevel())">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-value" id="statLevel">Lv.1</div>
+        <div class="stat-name">修炼等级</div>
+      </div>
+      <div class="stat-card" onclick="showToast('🏅 已获 12 枚徽章')">
+        <div class="stat-icon">🏅</div>
+        <div class="stat-value">12</div>
+        <div class="stat-name">成就徽章</div>
+      </div>
+    </div>
+    <div class="motivation-card" id="motivCard">
+      <h4>⚔️ 今日戒色箴言</h4>
+      <p id="motivText">你以为你在享受，其实你在花精气换5秒快感。那一滴，值你三天的精力。</p>
+      <div class="quote-author" id="motivAuthor">— 过来人的忠告</div>
+      <span class="motivation-refresh" onclick="refreshMotiv(event)">🔄</span>
+    </div>
+    <div class="emergency-btn" onclick="openModal()">
+      <span class="emergency-icon">🚨</span>
+      <div class="emergency-text">
+        <h4>快破戒了？点我！</h4>
+        <p>现在的冲动，明天会后悔。深呼吸，先来这里</p>
+      </div>
+      <span style="color:var(--secondary);font-size:18px">›</span>
+    </div>
+    <div class="section-header">
+      <div class="section-title">今日戒色任务</div>
+      <div class="section-action" onclick="showToast('📋 查看全部任务')">查看全部</div>
+    </div>
+    <div class="task-list">
+      <div class="task-item completed" onclick="toggleTask(this)">
+        <div class="task-check">✓</div>
+        <div class="task-info">
+          <div class="task-name">清晨冷水浴</div>
+          <div class="task-desc">冷水一激，欲火全消</div>
+        </div>
+        <div class="task-xp">+20 XP</div>
+      </div>
+      <div class="task-item" onclick="toggleTask(this)">
+        <div class="task-check"></div>
+        <div class="task-info">
+          <div class="task-name">运动 30 分钟</div>
+          <div class="task-desc">把精力用在正确的地方</div>
+        </div>
+        <div class="task-xp">+50 XP</div>
+      </div>
+      <div class="task-item" onclick="toggleTask(this)">
+        <div class="task-check"></div>
+        <div class="task-info">
+          <div class="task-name">写戒色日记</div>
+          <div class="task-desc">记下今天的挣扎与胜利</div>
+        </div>
+        <div class="task-xp">+30 XP</div>
+      </div>
+      <div class="task-item" onclick="toggleTask(this)">
+        <div class="task-check"></div>
+        <div class="task-info">
+          <div class="task-name">冥想 10 分钟</div>
+          <div class="task-desc">清空杂念，大脑重置</div>
+        </div>
+        <div class="task-xp">+25 XP</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROGRESS ===================== -->
+  <div class="screen" id="screen-progress">
+    <div class="progress-header float-in">
+      <h2>战绩面板 📊</h2>
+      <p>你的每一天都是一场胜仗</p>
+    </div>
+    <div class="heatmap-section">
+      <div class="heatmap-title">
+        <span>🔥 打卡热力图</span>
+        <span style="font-size:11px;color:var(--text-muted)">2026年4月</span>
+      </div>
+      <div class="heatmap-grid" id="heatmapGrid"></div>
+    </div>
+    <div class="recovery-section">
+      <div class="section-header" style="padding:0;margin-bottom:12px">
+        <div class="section-title">戒色身体恢复</div>
+        <div style="font-size:12px;color:var(--accent)" id="recoveryCycleLabel">📅 本周期第1周</div>
+      </div>
+      <div class="recovery-grid" id="recoveryGrid">
+        <div class="recovery-item" id="recovery-brain" onclick="openRecoveryQuiz('brain')">
+          <div class="recovery-icon">🧠</div>
+          <div class="recovery-name">多巴胺恢复</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-brain-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-brain-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-brain-bar" style="width:0%"></div></div>
+        </div>
+        <div class="recovery-item" id="recovery-energy" onclick="openRecoveryQuiz('energy')">
+          <div class="recovery-icon">⚡</div>
+          <div class="recovery-name">精气恢复</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-energy-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-energy-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-energy-bar" style="width:0%"></div></div>
+        </div>
+        <div class="recovery-item" id="recovery-eye" onclick="openRecoveryQuiz('eye')">
+          <div class="recovery-icon">👁️</div>
+          <div class="recovery-name">眼神变化</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-eye-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-eye-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-eye-bar" style="width:0%"></div></div>
+        </div>
+        <div class="recovery-item" id="recovery-sleep" onclick="openRecoveryQuiz('sleep')">
+          <div class="recovery-icon">😴</div>
+          <div class="recovery-name">睡眠质量</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-sleep-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-sleep-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-sleep-bar" style="width:0%"></div></div>
+        </div>
+        <div class="recovery-item" id="recovery-social" onclick="openRecoveryQuiz('social')">
+          <div class="recovery-icon">💬</div>
+          <div class="recovery-name">社交自信</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-social-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-social-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-social-bar" style="width:0%"></div></div>
+        </div>
+        <div class="recovery-item" id="recovery-focus" onclick="openRecoveryQuiz('focus')">
+          <div class="recovery-icon">🎯</div>
+          <div class="recovery-name">专注力</div>
+          <div class="recovery-status" style="color:var(--text-muted);font-size:12px" id="recovery-focus-status">⏳ 待评估</div>
+          <div class="recovery-bar-wrap" id="recovery-focus-bar-wrap" style="display:none"><div class="recovery-bar" id="recovery-focus-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);text-align:center;margin-top:8px">💡 点击各框开始本周评估 · 每周期刷新一次</div>
+    </div>
+
+    <!-- HUMOR MILESTONES -->
+    <div class="milestones-section">
+      <div class="section-header" style="padding:0;margin-bottom:12px">
+        <div class="section-title">🏆 戒色荣耀殿堂</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">🤔</div>
+        <div class="milestone-info">
+          <div class="milestone-name">真的戒了？</div>
+          <div class="milestone-humor">这不是意外吧……</div>
+          <div class="milestone-desc">坚持满 7 天，迈出了最难的第一步</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/7</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">😤</div>
+        <div class="milestone-info">
+          <div class="milestone-name">忍者神龟</div>
+          <div class="milestone-humor">你能忍，比90%的人强</div>
+          <div class="milestone-desc">连续坚持 14 天，越过复发高危期</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/14</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">🔥</div>
+        <div class="milestone-info">
+          <div class="milestone-name">破了生理周期</div>
+          <div class="milestone-humor">大脑奖励回路开始修复了</div>
+          <div class="milestone-desc">连续坚持 30 天，激素水平趋于正常</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/30</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">😏</div>
+        <div class="milestone-info">
+          <div class="milestone-name">腰不酸了</div>
+          <div class="milestone-humor">你知道我在说什么的</div>
+          <div class="milestone-desc">连续坚持 42 天，体力精力明显回升</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/42</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">🧊</div>
+        <div class="milestone-info">
+          <div class="milestone-name">心如止水</div>
+          <div class="milestone-humor">看见诱惑？无聊</div>
+          <div class="milestone-desc">连续坚持 60 天，抗诱惑能力大幅提升</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/60</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">🦅</div>
+        <div class="milestone-info">
+          <div class="milestone-name">禁欲系男神</div>
+          <div class="milestone-humor">朋友说你眼神变了，更犀利</div>
+          <div class="milestone-desc">连续坚持 90 天，完成完整的大脑重塑</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/90</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">⚔️</div>
+        <div class="milestone-info">
+          <div class="milestone-name">当代 Sigma</div>
+          <div class="milestone-humor">你不需要任何人的认可了</div>
+          <div class="milestone-desc">连续坚持 180 天，成为真正的自律者</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/180</div>
+      </div>
+
+      <div class="milestone-item">
+        <div class="milestone-icon-wrap">🏔️</div>
+        <div class="milestone-info">
+          <div class="milestone-name">传说级·断欲者</div>
+          <div class="milestone-humor">此人已肉身成圣，凡人勿近</div>
+          <div class="milestone-desc">连续坚持 365 天，一整年的胜利</div>
+          <div class="milestone-progress"><div class="milestone-bar" style="width:0%"></div></div>
+        </div>
+        <div class="milestone-days">0/365</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== JOURNAL ===================== -->
+  <div class="screen" id="screen-journal">
+    <div class="journal-header float-in">
+      <div>
+        <h2>戒色日记 📓</h2>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:2px">写下你的痛苦与胜利</p>
+      </div>
+      <div class="add-btn" onclick="showToast('📝 新建日记')">+</div>
+    </div>
+
+    <!-- Urge Level -->
+    <div class="urge-section">
+      <div class="urge-label">今天的冲动强度：<span id="urgeLevelText" style="color:var(--secondary)">未评分</span></div>
+      <div class="urge-steps" id="urgeSteps">
+        <div class="urge-step" onclick="setUrge(this,1)">1</div>
+        <div class="urge-step" onclick="setUrge(this,2)">2</div>
+        <div class="urge-step" onclick="setUrge(this,3)">3</div>
+        <div class="urge-step" onclick="setUrge(this,4)">4</div>
+        <div class="urge-step" onclick="setUrge(this,5)">5</div>
+        <div class="urge-step" onclick="setUrge(this,6)">6</div>
+        <div class="urge-step" onclick="setUrge(this,7)">7</div>
+        <div class="urge-step" onclick="setUrge(this,8)">8</div>
+        <div class="urge-step" onclick="setUrge(this,9)">9</div>
+        <div class="urge-step" onclick="setUrge(this,10)">🔥</div>
+      </div>
+    </div>
+
+    <!-- Mood for 戒色 -->
+    <div class="mood-section">
+      <div class="mood-label">戒色今日状态</div>
+      <div class="mood-grid">
+        <div class="mood-item" onclick="selectMood(this)">
+          <div class="mood-emoji">😤</div>
+          <div class="mood-name">在硬撑</div>
+        </div>
+        <div class="mood-item active" onclick="selectMood(this)">
+          <div class="mood-emoji">💪</div>
+          <div class="mood-name">顶住了</div>
+        </div>
+        <div class="mood-item" onclick="selectMood(this)">
+          <div class="mood-emoji">😰</div>
+          <div class="mood-name">差点破</div>
+        </div>
+        <div class="mood-item" onclick="selectMood(this)">
+          <div class="mood-emoji">😌</div>
+          <div class="mood-name">很平静</div>
+        </div>
+        <div class="mood-item" onclick="selectMood(this)">
+          <div class="mood-emoji">🌟</div>
+          <div class="mood-name">很自豪</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Writing Prompts -->
+    <div class="journal-prompts">
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">📌 今日写作提示（点击填入）：</div>
+      <span class="prompt-chip" onclick="fillPrompt('今天遇到了一个触发点，我的感受是...')">触发点感受</span>
+      <span class="prompt-chip" onclick="fillPrompt('我差点破戒，救了我的是...')">差点破戒</span>
+      <span class="prompt-chip" onclick="fillPrompt('戒色让我感到最痛苦的是...')">最痛苦的</span>
+      <span class="prompt-chip" onclick="fillPrompt('戒色X天，身体上我发现了...')">身体变化</span>
+      <span class="prompt-chip" onclick="fillPrompt('如果今晚我破戒了，我会失去...')">破戒代价</span>
+    </div>
+
+    <!-- Journal Input -->
+    <div class="journal-input-section">
+      <textarea class="journal-textarea" id="journalTA" placeholder="今天戒色的感受...&#10;&#10;写下你的痛苦、挣扎、胜利、或者对那个正在犹豫的自己说的话。&#10;&#10;真实比华丽更有力量 ✍️"></textarea>
+      <div class="journal-actions">
+        <div class="journal-tag active">戒色感受</div>
+        <div class="journal-tag">破戒边缘</div>
+        <div class="journal-tag">身体变化</div>
+        <div class="journal-tag">心理突破</div>
+        <div class="save-btn" onclick="saveJournalWithXP()">保存</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">历史日记</div>
+      <div class="section-action">筛选</div>
+    </div>
+    <div class="journal-list">
+      <div class="journal-entry">
+        <div class="journal-entry-header">
+          <div class="journal-date">2026年4月10日 · 戒色第42天</div>
+          <div class="journal-mood-badge">💪</div>
+        </div>
+        <div class="journal-preview">下午刷到了一个视频，冲动来了。心跳加速、脑子开始找借口。但我把手机扔到另一个房间，做了20个深蹲，过了10分钟，冲动消失了。这就是赢了...</div>
+        <div class="journal-tags-row">
+          <span class="journal-tag-badge">戒色感受</span>
+          <span class="journal-tag-badge urge-badge">冲动强度 7🔥</span>
+        </div>
+      </div>
+      <div class="journal-entry">
+        <div class="journal-entry-header">
+          <div class="journal-date">2026年4月8日 · 戒色第40天</div>
+          <div class="journal-mood-badge">😰</div>
+        </div>
+        <div class="journal-preview">深夜独处，脑子里冒出各种画面，手机就在旁边。我知道这是大脑在欺骗我，说"就这一次"。但我记得上次破戒之后那种羞耻感...</div>
+        <div class="journal-tags-row">
+          <span class="journal-tag-badge">破戒边缘</span>
+          <span class="journal-tag-badge urge-badge">冲动强度 9🔥</span>
+        </div>
+      </div>
+      <div class="journal-entry">
+        <div class="journal-entry-header">
+          <div class="journal-date">2026年4月5日 · 戒色第37天</div>
+          <div class="journal-mood-badge">🌟</div>
+        </div>
+        <div class="journal-preview">今天照镜子，发现眼睛变亮了。朋友说我整个人气质不一样了，更有精神。原来这就是戒色的回报，用看不见的方式，改变了看得见的自己...</div>
+        <div class="journal-tags-row">
+          <span class="journal-tag-badge">身体变化</span>
+          <span class="journal-tag-badge">心理突破</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOOLS ===================== -->
+  <div class="screen" id="screen-tools">
+    <div class="tools-header float-in">
+      <h2>破戒急救站 🛠️</h2>
+      <p>冲动来临时，这里是你的武器库</p>
+    </div>
+    <div class="breathe-section">
+      <div class="breathe-card">
+        <div class="breathe-title">😤 4-7-8 憋气战术</div>
+        <div class="breathe-subtitle">冲动最强的时候，用这个把它憋死</div>
+        <div class="breathe-circle-wrap">
+          <div class="breathe-ring"></div>
+          <div class="breathe-ring-2"></div>
+          <div class="breathe-circle" onclick="startBreathe(this)">🫁</div>
+        </div>
+        <div class="breathe-start" onclick="showToast('🧘 吸气4秒，冲动开始消退...')">现在就用</div>
+      </div>
+    </div>
+    <div class="section-header">
+      <div class="section-title">更多戒色武器</div>
+    </div>
+    <div class="tools-grid">
+      <div class="tool-card" onclick="showToast('🧠 打开多巴胺科普')">
+        <div class="tool-card-icon">🧠</div>
+        <div class="tool-card-name">为什么戒不掉？</div>
+        <div class="tool-card-desc">看懂多巴胺上瘾原理，你就不会再被骗了</div>
+        <span class="tool-card-badge badge-hot">必看</span>
+      </div>
+      <div class="tool-card" onclick="showToast('🏃 20个深蹲开始！')">
+        <div class="tool-card-icon">🏃</div>
+        <div class="tool-card-name">冲动来了就运动</div>
+        <div class="tool-card-desc">20个深蹲，精力用在正确地方</div>
+        <span class="tool-card-badge badge-free">立即用</span>
+      </div>
+      <div class="tool-card" onclick="showToast('🧊 感官着陆法启动...')">
+        <div class="tool-card-icon">🧊</div>
+        <div class="tool-card-name">5-4-3-2-1着陆</div>
+        <div class="tool-card-desc">把注意力拉回现实，斩断幻想</div>
+        <span class="tool-card-badge badge-new">神器</span>
+      </div>
+      <div class="tool-card" onclick="showToast('🌙 睡前净化模式启动')">
+        <div class="tool-card-icon">🌙</div>
+        <div class="tool-card-name">睡前防破戒</div>
+        <div class="tool-card-desc">最危险的时段，专属防御仪式</div>
+        <span class="tool-card-badge badge-hot">高危时段</span>
+      </div>
+      <div class="tool-card" onclick="showToast('📖 打开破戒心理分析')">
+        <div class="tool-card-icon">📖</div>
+        <div class="tool-card-name">破戒后怎么办</div>
+        <div class="tool-card-desc">破了不是终点，正确复盘才是关键</div>
+        <span class="tool-card-badge badge-free">重要</span>
+      </div>
+      <div class="tool-card" onclick="showToast('👥 进入匿名互助社群')">
+        <div class="tool-card-icon">👥</div>
+        <div class="tool-card-name">战友互助</div>
+        <div class="tool-card-desc">你不是一个人在戒，同路人在等你</div>
+        <span class="tool-card-badge badge-new">匿名</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PROFILE ===================== -->
+  <div class="screen" id="screen-profile">
+    <div class="profile-header float-in">
+      <div class="avatar-wrap">
+        <div class="avatar">🧘</div>
+        <div class="level-badge" id="profileLevelBadge">Lv.1</div>
+      </div>
+      <div class="profile-name">修行者</div>
+      <div class="profile-title" id="profileTitle">✨ 意志力觉醒者</div>
+    </div>
+    <div class="xp-bar-section">
+      <div class="xp-info">
+        <span>经验值 <span id="xpCurrent">0</span> / <span id="xpMax">100</span> XP</span>
+        <span id="xpToNext">升级还需 100 XP</span>
+      </div>
+      <div class="xp-bar-wrap"><div class="xp-bar" id="xpBar" style="width:0%"></div></div>
+    </div>
+    <div class="profile-stats">
+      <div class="pstat-card">
+        <div class="pstat-value" id="pstatDays">0</div>
+        <div class="pstat-label">最长连续天</div>
+      </div>
+      <div class="pstat-card">
+        <div class="pstat-value" id="pstatRelapse">0</div>
+        <div class="pstat-label">本月破戒次</div>
+      </div>
+      <div class="pstat-card">
+        <div class="pstat-value" id="pstatTaskRate">0%</div>
+        <div class="pstat-label">任务完成率</div>
+      </div>
+    </div>
+
+    <!-- Plan Info Card -->
+    <div style="padding:0 20px 16px">
+      <div style="background:var(--bg-glass);border:1px solid var(--border);border-radius:16px;padding:16px">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">📋 你的专属方案</div>
+        <div style="font-size:15px;font-weight:800" id="profilePlanName">—</div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px" id="profilePlanDesc">完成评估后显示</div>
+        <div style="font-size:11px;color:var(--primary);margin-top:8px;cursor:pointer" onclick="showToast('🔄 重新评估中...')">重新评估 →</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <div class="section-title">设置</div>
+    </div>
+    <div class="settings-list">
+      <div class="settings-item" onclick="showToast('🎯 目标修改')">
+        <div class="settings-icon" style="background:rgba(108,99,255,.15)">🎯</div>
+        <div class="settings-text">
+          <div class="settings-name">戒色目标</div>
+          <div class="settings-desc" id="settingsGoal">当前目标：90天</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item">
+        <div class="settings-icon" style="background:rgba(67,232,216,.15)">🔔</div>
+        <div class="settings-text">
+          <div class="settings-name">危险时段提醒</div>
+          <div class="settings-desc">深夜 22:00 · 午休 12:00</div>
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle on" onclick="toggleSwitch(this)"></div>
+        </div>
+      </div>
+      <div class="settings-item">
+        <div class="settings-icon" style="background:rgba(255,215,0,.15)">🌙</div>
+        <div class="settings-text">
+          <div class="settings-name">深色模式</div>
+          <div class="settings-desc">护眼更适合夜晚使用</div>
+        </div>
+        <div class="toggle-wrap">
+          <div class="toggle on" id="darkToggle" onclick="toggleTheme(this)"></div>
+        </div>
+      </div>
+      <div class="settings-item" onclick="showToast('🔒 隐私保护已开启')">
+        <div class="settings-icon" style="background:rgba(76,175,80,.15)">🔒</div>
+        <div class="settings-text">
+          <div class="settings-name">隐私保护</div>
+          <div class="settings-desc">不让别人发现你在戒什么</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item" onclick="showToast('📤 生成专属戒色打卡海报')">
+        <div class="settings-icon" style="background:rgba(255,101,132,.15)">📤</div>
+        <div class="settings-text">
+          <div class="settings-name">晒成就</div>
+          <div class="settings-desc">（可匿名）激励更多人</div>
+        </div>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== BOTTOM NAV ===================== -->
+  <nav class="bottom-nav" id="bottomNav" style="display:none">
+    <div class="nav-item active" onclick="switchTab('home')" id="nav-home">
+      <span class="nav-icon">🏠</span><span class="nav-label">主页</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('progress')" id="nav-progress">
+      <span class="nav-icon">📊</span><span class="nav-label">战绩</span>
+    </div>
+    <div class="nav-item has-dot" onclick="switchTab('journal')" id="nav-journal">
+      <span class="nav-dot"></span>
+      <span class="nav-icon">📓</span><span class="nav-label">日记</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('tools')" id="nav-tools">
+      <span class="nav-icon">🛠️</span><span class="nav-label">救急</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('profile')" id="nav-profile">
+      <span class="nav-icon">👤</span><span class="nav-label">我的</span>
+    </div>
+  </nav>
+
+  <div class="theme-fab" id="themeFab" onclick="toggleTheme(document.getElementById('darkToggle'))" title="切换主题" style="display:none">☀️</div>
+
+  <!-- Emergency Modal -->
+  <div class="modal-overlay" id="emergencyModal" onclick="closeModal(event)">
+    <div class="modal-sheet">
+      <div class="modal-handle"></div>
+      <div class="modal-title">🚨 破戒急救</div>
+      <div class="modal-subtitle">先别动！冲动最多持续 7 分钟。选一个，撑过去你就赢了：</div>
+      <div class="modal-options">
+        <div class="modal-option" onclick="closeModalAndToast('🫁 4-7-8呼吸法开始，跟我一起...')">
+          <span class="modal-option-icon">🫁</span>
+          <div class="modal-option-info">
+            <h4>呼吸练习（最快）</h4>
+            <p>4-7-8呼吸法，90秒内冲动减半</p>
+          </div>
+        </div>
+        <div class="modal-option" onclick="closeModalAndToast('🏃 起来！20个深蹲冲动走！')">
+          <span class="modal-option-icon">🏃</span>
+          <div class="modal-option-info">
+            <h4>立刻运动</h4>
+            <p>20个深蹲，精力转移，冲动消失</p>
+          </div>
+        </div>
+        <div class="modal-option" onclick="closeModalAndToast('🧊 看看你周围5样东西，大声说出来...')">
+          <span class="modal-option-icon">🧊</span>
+          <div class="modal-option-info">
+            <h4>感官着陆法</h4>
+            <p>5-4-3-2-1，把大脑拉回现实</p>
+          </div>
+        </div>
+        <div class="modal-option" onclick="closeModalAndToast('💬 战友已收到求助，你不是一个人...')">
+          <span class="modal-option-icon">💬</span>
+          <div class="modal-option-info">
+            <h4>呼叫战友</h4>
+            <p>匿名发送求助，有人陪你扛过去</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- ============================= DAILY CHECKIN OVERLAY ============================= -->
+  <div id="checkinOverlay">
+    <div class="checkin-card">
+      <span class="checkin-emoji" id="checkinEmoji">🤔</span>
+      <div class="checkin-title">📅 每日签到</div>
+      <div class="checkin-question" id="checkinQuestion">今天……有那个吗？</div>
+      <div class="checkin-btns">
+        <div class="checkin-btn checkin-btn-pos" onclick="handleCheckin(true)">
+          <span class="checkin-btn-icon">💪</span>
+          <span id="checkinPosText">没有！今天依然守住了！</span>
+        </div>
+        <div class="checkin-btn checkin-btn-neg" onclick="handleCheckin(false)">
+          <span class="checkin-btn-icon">💀</span>
+          <span id="checkinNegText">破戒了……</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================= REACTION POPUP ============================= -->
+  <div id="reactionPopup">
+    <div class="reaction-card">
+      <span class="reaction-emoji" id="reactionEmoji">🎉</span>
+      <div class="reaction-msg" id="reactionMsg">尊嘟假嘟</div>
+      <div class="reaction-sub" id="reactionSub">你真的戒了！</div>
+      <div class="reaction-ok-btn" onclick="closeReaction()">收到，继续努力！</div>
+    </div>
+  </div>
+
+  <!-- ============================= RECOVERY QUIZ OVERLAY ============================= -->
+  <div id="recoveryQuizOverlay" style="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9990;display:none;align-items:center;justify-content:center;padding:24px;backdrop-filter:blur(8px);">
+    <div style="width:100%;max-width:360px;background:var(--bg-card);border:1px solid var(--border);border-radius:28px;padding:28px 24px;animation:floatIn .4s both;" id="recoveryQuizCard">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:40px;margin-bottom:8px" id="rqEmoji">🧠</div>
+        <div style="font-size:11px;color:var(--accent);font-weight:700;letter-spacing:1px;margin-bottom:4px" id="rqCategory">多巴胺恢复</div>
+        <div style="font-size:20px;font-weight:800;line-height:1.3" id="rqQuestion">这周的恢复评估</div>
+      </div>
+      <div id="rqProgressDots" style="display:flex;gap:6px;margin-bottom:20px;"></div>
+      <div id="rqOptions" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="rqNextBtn" onclick="rqNext()" style="margin-top:20px;width:100%;padding:14px;background:linear-gradient(135deg,var(--primary),var(--primary-light));border-radius:16px;font-size:15px;font-weight:800;cursor:pointer;text-align:center;opacity:.4;pointer-events:none;transition:all .3s;" id="rqNextBtnReal">下一题 →</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  CHECKIN SYSTEM
+// ============================================================
+
+// 10+ 签到问题池，每题含emoji、问题文本、积极回答、消极回答
+const CHECKIN_QUESTIONS = [
+  { emoji:'🕵️', q:'兄弟，今天……偷看了吗？', pos:'没有！眼睛清澈如水！', neg:'看了……自投罗网了' },
+  { emoji:'😅', q:'说实话，今天"那个"了没？', pos:'没！今天是清白之身！', neg:'破了……顶不住了' },
+  { emoji:'🧐', q:'今天有没有"不小心"看了某些东西？', pos:'绝对没有，心如止水！', neg:'不小心……变故意了' },
+  { emoji:'🤫', q:'悄悄问你，今天守住了吗？', pos:'守住了！我是猛男！', neg:'没守住，原地复活' },
+  { emoji:'👀', q:'今天的眼睛，有没有乱看？', pos:'没有！眼神坚定如铁！', neg:'乱了……大脑短路了' },
+  { emoji:'🫣', q:'有没有"以为没人看见"的操作？', pos:'真没有！清清白白！', neg:'被自己抓了个现行' },
+  { emoji:'🤔', q:'今天，意志力有没有赢过欲望？', pos:'赢了！碾压式胜利！', neg:'输了……要重新来过' },
+  { emoji:'💀', q:'今天有没有突破自我……的底线？', pos:'没有！底线坚若磐石！', neg:'突破了……向下兼容' },
+  { emoji:'🎭', q:'今天的你，是清醒版还是原始版？', pos:'清醒！进化中的人类！', neg:'原始版上线了……' },
+  { emoji:'🔍', q:'今天有没有"研究"过某些不该研究的东西？', pos:'研究的是星辰大海！', neg:'深入研究了……唉' },
+  { emoji:'📵', q:'今天那块屏幕，有没有给你出过难题？', pos:'屏幕对我毫无诱惑！', neg:'屏幕赢了这一局……' },
+  { emoji:'🧘', q:'问问你的大脑，今天它有没有被低级趣味劫持？', pos:'大脑干净！高级感全开！', neg:'被劫了……报警无效' },
+];
+
+// ============================================================
+//  DAY COUNTER STATE  (localStorage based)
+// ============================================================
+const LS_DAYS    = 'jse_days';       // current streak days
+const LS_CHECKIN = 'jse_checkin';    // last checkin date string YYYY-MM-DD
+const LS_QHIST   = 'jse_qhist';     // JSON array of last 3 question indices used
+
+function getTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function getStreakDays() {
+  return parseInt(localStorage.getItem(LS_DAYS) || '0', 10);
+}
+function setStreakDays(n) {
+  localStorage.setItem(LS_DAYS, String(n));
+}
+function getLastCheckin() {
+  return localStorage.getItem(LS_CHECKIN) || '';
+}
+function setLastCheckin(dateStr) {
+  localStorage.setItem(LS_CHECKIN, dateStr);
+}
+
+// Pick a question that wasn't used in the last 3 checkins
+function pickCheckinQuestion() {
+  let hist = [];
+  try { hist = JSON.parse(localStorage.getItem(LS_QHIST) || '[]'); } catch(e) {}
+  const pool = CHECKIN_QUESTIONS.map((_,i)=>i).filter(i => !hist.includes(i));
+  const candidates = pool.length > 0 ? pool : CHECKIN_QUESTIONS.map((_,i)=>i);
+  const idx = candidates[Math.floor(Math.random() * candidates.length)];
+  hist.push(idx);
+  if (hist.length > 3) hist.shift();
+  localStorage.setItem(LS_QHIST, JSON.stringify(hist));
+  return CHECKIN_QUESTIONS[idx];
+}
+
+function shouldShowCheckin() {
+  return getLastCheckin() !== getTodayStr();
+}
+
+function renderCheckin() {
+  const q = pickCheckinQuestion();
+  document.getElementById('checkinEmoji').textContent = q.emoji;
+  document.getElementById('checkinQuestion').textContent = q.q;
+  document.getElementById('checkinPosText').textContent = q.pos;
+  document.getElementById('checkinNegText').textContent = q.neg;
+}
+
+function openCheckin() {
+  renderCheckin();
+  document.getElementById('checkinOverlay').classList.add('open');
+}
+function closeCheckin() {
+  document.getElementById('checkinOverlay').classList.remove('open');
+}
+
+// ============================================================
+//  REACTION MESSAGES
+// ============================================================
+function getPositiveReaction(days) {
+  if (days <= 3) {
+    const msgs = [
+      { emoji:'🤨', msg:'尊嘟假嘟', sub:'才' + days + '天……不会只是运气好吧？先观察观察。' },
+      { emoji:'😲', msg:'真的假的！', sub:'我不信，你不信，大家都不信，但数据不会说谎！' },
+      { emoji:'🐣', msg:'嫩芽已破土', sub:'第' + days + '天，幼小的意志力正在萌芽，请多浇水。' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  } else if (days <= 7) {
+    const msgs = [
+      { emoji:'😮', msg:'哦豁，认真的？', sub:'第' + days + '天了……你可能真的在戒！' },
+      { emoji:'🐢', msg:'稳！', sub:'第' + days + '天，像乌龟一样慢但确实在走。' },
+      { emoji:'💪', msg:'有内味儿了！', sub:'连续' + days + '天，小成就达成，继续！' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  } else if (days <= 14) {
+    const msgs = [
+      { emoji:'🔥', msg:'两周猛男！', sub:'第' + days + '天，你比90%的人坚持得都久！' },
+      { emoji:'😎', msg:'有点东西！', sub:'连续' + days + '天，大脑奖励回路悄悄在修复。' },
+      { emoji:'🏆', msg:'意志力上线了！', sub:'第' + days + '天，你已经超越了大多数人。' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  } else if (days <= 30) {
+    const msgs = [
+      { emoji:'🧘', msg:'禅意浓厚！', sub:'第' + days + '天，你的眼神里有了一种莫名的清澈。' },
+      { emoji:'⚡', msg:'精气神觉醒！', sub:'连续' + days + '天，身体在无声地感谢你。' },
+      { emoji:'🦾', msg:'铁意志！', sub:'第' + days + '天，你已经让大脑重新学会了"等待"。' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  } else if (days <= 60) {
+    const msgs = [
+      { emoji:'🦅', msg:'加油 弟兄！', sub:'第' + days + '天，你的气场已经肉眼可见地不同了。' },
+      { emoji:'🌊', msg:'浪来了都不破防！', sub:'连续' + days + '天，心如止水境界解锁。' },
+      { emoji:'🎖️', msg:'这已经是传说了！', sub:'第' + days + '天，凡人不可及的高度！' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  } else {
+    const msgs = [
+      { emoji:'🏔️', msg:'加油 蒂胸！', sub:'第' + days + '天，此人已入化境，凡人勿近。' },
+      { emoji:'👑', msg:'当代 Sigma 本人！', sub:'连续' + days + '天，你已经是别人眼里的传说。' },
+      { emoji:'🌌', msg:'封神了！', sub:'第' + days + '天，肉身成圣之路已走一半。' },
+    ];
+    return msgs[Math.floor(Math.random() * msgs.length)];
+  }
+}
+
+function getNegativeReaction(oldDays) {
+  const msgs = [
+    { emoji:'😐', msg:'神了', sub:'你真的神了。' + (oldDays > 0 ? '好不容易' + oldDays + '天，就这样没了。' : '才开始就结束。') + '天数已清零，从头再来。' },
+    { emoji:'🫡', msg:'属实神了', sub:(oldDays > 0 ? oldDays + '天的努力……就这？' : '刚开始就寄了？') + '行吧，重置，重来。' },
+    { emoji:'😶', msg:'……神', sub:'无话可说。' + (oldDays > 0 ? '第' + oldDays + '天功亏一篑。' : '') + '清零，重新出发！' },
+    { emoji:'🤦', msg:'神了真的神了', sub:'你和你自己的战争，你输了这一局。' + (oldDays > 0 ? oldDays + '天白费了。' : '') + '但战争没结束，重来！' },
+  ];
+  return msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+function handleCheckin(isPositive) {
+  closeCheckin();
+  setLastCheckin(getTodayStr());
+
+  const oldDays = getStreakDays();
+  let newDays;
+  let reaction;
+
+  if (isPositive) {
+    newDays = oldDays + 1;
+    setStreakDays(newDays);
+    reaction = getPositiveReaction(newDays);
+    // Award XP for checkin
+    const baseXP = 10 + Math.floor(newDays / 7) * 5; // more XP for longer streaks
+    addXP(baseXP);
+    addTaskCount(1);
+  } else {
+    newDays = 0;
+    setStreakDays(0);
+    reaction = getNegativeReaction(oldDays);
+    addRelapseCount();
+    // Reset XP on relapse (optional: keep partial XP for softer punishment)
+    // setXP(0);
+    // setLevel(1);
+  }
+
+  updateDayCountUI(newDays);
+  updateXPAndLevelUI();
+  updateProfileStats();
+  initRecoveryUI();
+  setTimeout(() => showReaction(reaction, isPositive), 300);
+}
+
+function showReaction(reaction, isPositive) {
+  document.getElementById('reactionEmoji').textContent = reaction.emoji;
+  document.getElementById('reactionMsg').textContent = reaction.msg;
+  document.getElementById('reactionSub').textContent = reaction.sub;
+  const okBtn = document.querySelector('.reaction-ok-btn');
+  if (!isPositive) {
+    okBtn.style.background = 'linear-gradient(135deg,var(--secondary),#ff9800)';
+    okBtn.textContent = '知道了，重新来过 💀';
+  } else {
+    okBtn.style.background = 'linear-gradient(135deg,var(--primary),var(--accent))';
+    okBtn.textContent = '收到，继续冲！ 🔥';
+  }
+  document.getElementById('reactionPopup').classList.add('open');
+}
+
+function closeReaction() {
+  document.getElementById('reactionPopup').classList.remove('open');
+}
+
+function updateDayCountUI(days) {
+  document.getElementById('dayCount').textContent = days;
+  const statValues = document.querySelectorAll('.stat-value');
+  if (statValues[0]) statValues[0].textContent = days;
+  const sub = document.getElementById('homeSubtitle');
+  if (sub) {
+    if (days === 0) sub.textContent = '今天刚重置，从零开始！';
+    else if (days < 7) sub.textContent = `戒色第${days}天，继续保持！`;
+    else if (days < 14) sub.textContent = `戒色第${days}天，你比大部分人强了！`;
+    else if (days < 30) sub.textContent = `戒色第${days}天，真男人！`;
+    else if (days < 60) sub.textContent = `戒色第${days}天，精气神回来了！`;
+    else if (days < 90) sub.textContent = `戒色第${days}天，你已经是猛男了`;
+    else sub.textContent = `戒色第${days}天，肉身成圣！`;
+  }
+  const plan = userPlan;
+  const total = plan ? plan.goal : 90;
+  const circumference = 2 * Math.PI * 90;
+  const offset = circumference - (Math.min(days, total) / total) * circumference;
+  const ring = document.getElementById('ringProgress');
+  if (ring) {
+    ring.style.strokeDasharray = circumference;
+    ring.style.strokeDashoffset = offset;
+  }
+  const ringContainer = document.querySelector('.ring-container');
+  if (ringContainer) {
+    ringContainer.onclick = () => showToast(days === 0 ? '开始你的第1天吧！' : `🎉 第${days}天，继续加油！`);
+  }
+  const pstatValues = document.querySelectorAll('.pstat-value');
+  if (pstatValues[0]) pstatValues[0].textContent = days;
+  updateMilestoneProgress(days);
+}
+
+function updateMilestoneProgress(days) {
+  const milestones = [7,14,30,42,60,90,180,365];
+  const items = document.querySelectorAll('.milestone-item');
+  items.forEach((item, i) => {
+    const target = milestones[i];
+    if (!target) return;
+    const bar = item.querySelector('.milestone-bar');
+    const daysEl = item.querySelector('.milestone-days');
+    if (days >= target) {
+      item.classList.add('unlocked');
+      if (daysEl) daysEl.innerHTML = `<span style="color:var(--success)">✓ ${target}天</span>`;
+      if (bar) bar.style.width = '100%';
+    } else {
+      item.classList.remove('unlocked');
+      const pct = Math.min(100, Math.round(days / target * 100));
+      if (bar) bar.style.width = pct + '%';
+      if (daysEl) daysEl.textContent = `${days}/${target}`;
+    }
+  });
+}
+
+// ============================================================
+//  RECOVERY EVALUATION SYSTEM  (6 categories, 5 questions each)
+// ============================================================
+
+// 6个恢复维度 × 5道调侃问题
+const RECOVERY_QUIZ = {
+  brain: {
+    name: '多巴胺恢复',
+    emoji: '🧠',
+    questions: [
+      { q: '这周刷短视频还停不下来吗？', opts: [
+        { text:'刷5分钟自己就烦了', score:5 },
+        { text:'偶尔刷一刷，能刹住车', score:3 },
+        { text:'经常一刷就半小时', score:1 },
+      ]},
+      { q: '看到擦边内容，你的反应是？', opts: [
+        { text:'看都不看直接划走', score:5 },
+        { text:'瞄一眼然后划走', score:3 },
+        { text:'点进去研究了一下', score:1 },
+      ]},
+      { q: '多巴胺断崖之后是什么感觉？', opts: [
+        { text:'啥感觉没有，稳得很', score:5 },
+        { text:'有点空虚但能接受', score:3 },
+        { text:'空虚到想把手机砸了', score:1 },
+      ]},
+      { q: '大脑奖励回路感觉修复了多少？', opts: [
+        { text:'好像真的修复了，耐心回来了', score:5 },
+        { text:'有一点点感觉', score:3 },
+        { text:'还是一样，总想找刺激', score:1 },
+      ]},
+      { q: '对"普通快乐"还有感知吗？', opts: [
+        { text:'吃顿好饭就很满足了', score:5 },
+        { text:'还行吧，一般般', score:3 },
+        { text:'干啥都觉得无聊', score:1 },
+      ]},
+    ]
+  },
+  energy: {
+    name: '精气恢复',
+    emoji: '⚡',
+    questions: [
+      { q: '早上起床还有"垂死梦中惊坐起"的feel吗？', opts: [
+        { text:'精神百倍，闹钟还没响就醒了', score:5 },
+        { text:'还行，不算太困', score:3 },
+        { text:'依然困得像条死鱼', score:1 },
+      ]},
+      { q: '白天犯困的频率是？', opts: [
+        { text:'几乎不犯困', score:5 },
+        { text:'下午偶尔打瞌睡', score:3 },
+        { text:'坐着都能睡着', score:1 },
+      ]},
+      { q: '运动表现有没有回来一点？', opts: [
+        { text:'精力充沛，能跑能跳', score:5 },
+        { text:'比之前好一点点', score:3 },
+        { text:'动都不想动', score:1 },
+      ]},
+      { q: '腰子和膝盖还酸吗？', opts: [
+        { text:'不酸了，身体很轻松', score:5 },
+        { text:'偶尔有点酸', score:3 },
+        { text:'天天酸，像被掏空了一样', score:1 },
+      ]},
+      { q: '整体精力打个分？', opts: [
+        { text:'满血复活，感觉能去搬砖', score:5 },
+        { text:'恢复了六七成吧', score:3 },
+        { text:'依然是条咸鱼', score:1 },
+      ]},
+    ]
+  },
+  eye: {
+    name: '眼神变化',
+    emoji: '👁️',
+    questions: [
+      { q: '照镜子的时候，觉得眼睛变亮了吗？', opts: [
+        { text:'亮了很多，眼睛里有光！', score:5 },
+        { text:'好像有一点点变化', score:3 },
+        { text:'还是那种浑浊无神的样子', score:1 },
+      ]},
+      { q: '别人有没有说你看起来精神了很多？', opts: [
+        { text:'有人说了，感觉不一样了！', score:5 },
+        { text:'好像没人提过这事', score:3 },
+        { text:'还是被说看起来很累', score:1 },
+      ]},
+      { q: '与人对视的时候，你的眼神能Hold住吗？', opts: [
+        { text:'可以，眼神坚定有力', score:5 },
+        { text:'还行，不躲了', score:3 },
+        { text:'还是会下意识移开目光', score:1 },
+      ]},
+      { q: '眼屎/黑眼圈/眼袋有没有改善？', opts: [
+        { text:'眼睛干净清亮！', score:5 },
+        { text:'有一点改善', score:3 },
+        { text:'还是熊猫眼本熊', score:1 },
+      ]},
+      { q: '你的眼神现在是什么level？', opts: [
+        { text:'眼里有光，是猎人的眼神', score:5 },
+        { text:'勉强及格，不闪躲了', score:3 },
+        { text:'死鱼眼本眼，呆滞无神', score:1 },
+      ]},
+    ]
+  },
+  sleep: {
+    name: '睡眠质量',
+    emoji: '😴',
+    questions: [
+      { q: '晚上睡觉还做那种让人羞耻的梦吗？', opts: [
+        { text:'完全没有，睡得很干净', score:5 },
+        { text:'偶尔还有，但少了', score:3 },
+        { text:'依然经常做，醒来就后悔', score:1 },
+      ]},
+      { q: '睡眠时长和质量怎么样？', opts: [
+        { text:'倒头就睡，一觉到天亮', score:5 },
+        { text:'还行，能睡个整觉', score:3 },
+        { text:'翻来覆去睡不着，脑子停不下来', score:1 },
+      ]},
+      { q: '早上醒来身体的感觉？', opts: [
+        { text:'神清气爽，满血复活', score:5 },
+        { text:'还行，不算太累', score:3 },
+        { text:'还是很累，像没睡一样', score:1 },
+      ]},
+      { q: '睡前脑子里还在放那种"小电影"吗？', opts: [
+        { text:'完全没有，睡前很平静', score:5 },
+        { text:'偶尔有，能控制住', score:3 },
+        { text:'脑子根本停不下来', score:1 },
+      ]},
+      { q: '一觉到天亮的次数多吗？', opts: [
+        { text:'基本每天都能睡整觉', score:5 },
+        { text:'大多数时候还行', score:3 },
+        { text:'经常半夜醒，很难睡好', score:1 },
+      ]},
+    ]
+  },
+  social: {
+    name: '社交自信',
+    emoji: '💬',
+    questions: [
+      { q: '和异性说话还会脸红心跳加速吗？', opts: [
+        { text:'自然交流，完全不慌', score:5 },
+        { text:'偶尔有点紧张，但能控制', score:3 },
+        { text:'紧张到说不出话', score:1 },
+      ]},
+      { q: '参加社交活动/聚会的时候感觉如何？', opts: [
+        { text:'很自在，乐于参与', score:5 },
+        { text:'还行，不抗拒', score:3 },
+        { text:'想找个角落躲起来', score:1 },
+      ]},
+      { q: '你觉得自己在人群里存在感强吗？', opts: [
+        { text:'存在感很强，愿意表达', score:5 },
+        { text:'还行，不抢风头', score:3 },
+        { text:'觉得自己透明，不想说话', score:1 },
+      ]},
+      { q: '面对长辈/领导/重要人物的时候？', opts: [
+        { text:'能够正常交流，自信表达', score:5 },
+        { text:'有点紧张但能应对', score:3 },
+        { text:'说话都不利索了', score:1 },
+      ]},
+      { q: '社恐程度打个分？', opts: [
+        { text:'社恐已治愈，敢于社交', score:5 },
+        { text:'轻度社恐，有所改善', score:3 },
+        { text:'还是重度社恐', score:1 },
+      ]},
+    ]
+  },
+  focus: {
+    name: '专注力',
+    emoji: '🎯',
+    questions: [
+      { q: '看书/学习/工作的时候能专心多久？', opts: [
+        { text:'能专注1小时以上', score:5 },
+        { text:'能专注20-40分钟', score:3 },
+        { text:'5分钟就开始走神', score:1 },
+      ]},
+      { q: '脑子里的杂念多吗？', opts: [
+        { text:'脑子很静，能活在当下', score:5 },
+        { text:'偶尔有点杂念', score:3 },
+        { text:'杂念像弹幕一样疯狂刷屏', score:1 },
+      ]},
+      { q: '做事情的时候能"沉浸"进去吗？', opts: [
+        { text:'经常能进入心流状态', score:5 },
+        { text:'有时候能', score:3 },
+        { text:'从来没体验过那种感觉', score:1 },
+      ]},
+      { q: '多任务处理能力怎么样？', opts: [
+        { text:'能同时处理多件事不乱', score:5 },
+        { text:'一件一件来还行', score:3 },
+        { text:'一脑多用就全乱了', score:1 },
+      ]},
+      { q: '做事"拖延症"有没有改善？', opts: [
+        { text:'行动力很强，说干就干', score:5 },
+        { text:'比之前好一点', score:3 },
+        { text:'依然重度拖延', score:1 },
+      ]},
+    ]
+  }
+};
+
+// 评估结果对应文案
+const RECOVERY_RESULT = {
+  5: { label:'完全恢复', emoji:'🌟', color:'#4CAF50' },
+  4: { label:'基本恢复', emoji:'👍', color:'#8BC34A' },
+  3: { label:'部分恢复', emoji:'⚡', color:'#FF9800' },
+  2: { label:'恢复缓慢', emoji:'🐌', color:'#FF5722' },
+  1: { label:'几乎没变', emoji:'💀', color:'#F44336' },
+};
+
+// Recovery state (localStorage)
+const LS_RECOVERY    = 'jse_recovery';    // {brain:score, energy:score, ...} or null
+const LS_RECOVERY_WEEK = 'jse_recovery_week'; // YYYY-Www format
+
+function getWeekStr() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), 0, 1);
+  const diff = now - start;
+  const week = Math.ceil((diff / 86400000 + start.getDay() + 1) / 7);
+  return now.getFullYear() + '-W' + String(week).padStart(2,'0');
+}
+
+function shouldResetRecovery() {
+  const lastWeek = localStorage.getItem(LS_RECOVERY_WEEK) || '';
+  return lastWeek !== getWeekStr();
+}
+
+function getRecoveryData() {
+  try { return JSON.parse(localStorage.getItem(LS_RECOVERY) || 'null'); } catch(e) { return null; }
+}
+function saveRecoveryData(data) {
+  localStorage.setItem(LS_RECOVERY, JSON.stringify(data));
+  localStorage.setItem(LS_RECOVERY_WEEK, getWeekStr());
+}
+
+// RQ = Recovery Quiz state
+let rqCategory = null;
+let rqQ = 0;
+let rqScores = [];
+let rqSelectedIdx = -1;
+
+function openRecoveryQuiz(category) {
+  rqCategory = category;
+  rqQ = 0;
+  rqScores = [];
+  rqSelectedIdx = -1;
+  const cat = RECOVERY_QUIZ[category];
+  document.getElementById('rqEmoji').textContent = cat.emoji;
+  document.getElementById('rqCategory').textContent = cat.name;
+  renderRQDots();
+  renderRQQuestion();
+  document.getElementById('recoveryQuizOverlay').style.display = 'flex';
+}
+
+function closeRecoveryQuiz() {
+  document.getElementById('recoveryQuizOverlay').style.display = 'none';
+}
+
+function renderRQDots() {
+  const container = document.getElementById('rqProgressDots');
+  container.innerHTML = '';
+  const cat = RECOVERY_QUIZ[rqCategory];
+  for (let i = 0; i < cat.questions.length; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = 'flex:1;height:4px;border-radius:2px;background:' + (i < rqQ ? 'var(--success)' : i === rqQ ? 'var(--accent)' : 'var(--border)') + ';transition:background .4s';
+    container.appendChild(d);
+  }
+}
+
+function renderRQQuestion() {
+  const cat = RECOVERY_QUIZ[rqCategory];
+  const q = cat.questions[rqQ];
+  document.getElementById('rqQuestion').textContent = q.q;
+  const optsEl = document.getElementById('rqOptions');
+  optsEl.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-opt';
+    div.style.cssText = 'padding:12px 14px;font-size:13px;';
+    div.innerHTML = `<span>${o.text}</span>`;
+    div.onclick = () => {
+      document.querySelectorAll('#rqOptions .quiz-opt').forEach(el => el.classList.remove('selected'));
+      div.classList.add('selected');
+      rqSelectedIdx = i;
+      const btn = document.getElementById('rqNextBtn');
+      btn.style.opacity = '1'; btn.style.pointerEvents = 'all';
+      btn.textContent = rqQ === cat.questions.length - 1 ? '查看评估结果 📊' : '下一题 →';
+    };
+    optsEl.appendChild(div);
+  });
+  rqSelectedIdx = -1;
+  const btn = document.getElementById('rqNextBtn');
+  btn.style.opacity = '0.4'; btn.style.pointerEvents = 'none';
+  btn.textContent = '下一题 →';
+}
+
+function rqNext() {
+  if (rqSelectedIdx === -1) return;
+  const cat = RECOVERY_QUIZ[rqCategory];
+  rqScores.push(cat.questions[rqQ].opts[rqSelectedIdx].score);
+  rqQ++;
+  if (rqQ < cat.questions.length) {
+    renderRQDots();
+    renderRQQuestion();
+  } else {
+    showRecoveryResult();
+  }
+}
+
+function showRecoveryResult() {
+  closeRecoveryQuiz();
+  const total = rqScores.reduce((a, b) => a + b, 0);
+  const avg = Math.round(total / rqScores.length); // 1-5
+  const result = RECOVERY_RESULT[avg];
+  const emoji = result.emoji;
+  const label = result.label;
+  const color = result.color;
+
+  // Update the specific recovery card
+  const statusEl = document.getElementById(`recovery-${rqCategory}-status`);
+  const barWrap = document.getElementById(`recovery-${rqCategory}-bar-wrap`);
+  const bar = document.getElementById(`recovery-${rqCategory}-bar`);
+  if (statusEl) statusEl.textContent = emoji + ' ' + label;
+  if (statusEl) statusEl.style.color = color;
+  if (barWrap) barWrap.style.display = 'block';
+  if (bar) {
+    bar.style.width = (avg / 5 * 100) + '%';
+    bar.style.background = 'linear-gradient(90deg,' + color + ',var(--accent))';
+  }
+
+  // Save to storage
+  let data = getRecoveryData() || {};
+  data[rqCategory] = avg;
+  saveRecoveryData(data);
+
+  // Show result toast
+  const cat = RECOVERY_QUIZ[rqCategory];
+  showToast(emoji + ' ' + cat.name + '：' + label + '（' + avg + '/5）');
+}
+
+function initRecoveryUI() {
+  if (shouldResetRecovery()) {
+    // New week - reset all to 待评估
+    ['brain','energy','eye','sleep','social','focus'].forEach(cat => {
+      const statusEl = document.getElementById(`recovery-${cat}-status`);
+      const barWrap = document.getElementById(`recovery-${cat}-bar-wrap`);
+      const bar = document.getElementById(`recovery-${cat}-bar`);
+      if (statusEl) { statusEl.textContent = '⏳ 待评估'; statusEl.style.color = 'var(--text-muted)'; }
+      if (barWrap) barWrap.style.display = 'none';
+      if (bar) bar.style.width = '0%';
+    });
+    localStorage.removeItem(LS_RECOVERY);
+    localStorage.setItem(LS_RECOVERY_WEEK, getWeekStr());
+  } else {
+    // Load saved data
+    const data = getRecoveryData();
+    if (data) {
+      Object.keys(data).forEach(cat => {
+        const avg = data[cat];
+        const result = RECOVERY_RESULT[avg];
+        const statusEl = document.getElementById(`recovery-${cat}-status`);
+        const barWrap = document.getElementById(`recovery-${cat}-bar-wrap`);
+        const bar = document.getElementById(`recovery-${cat}-bar`);
+        if (statusEl) statusEl.textContent = result.emoji + ' ' + result.label;
+        if (statusEl) statusEl.style.color = result.color;
+        if (barWrap) barWrap.style.display = 'block';
+        if (bar) { bar.style.width = (avg / 5 * 100) + '%'; bar.style.background = 'linear-gradient(90deg,' + result.color + ',var(--accent))'; }
+      });
+    }
+  }
+  // Update cycle label
+  const weekNum = getWeekStr().split('-W')[1];
+  const days = getStreakDays();
+  const currentWeek = Math.max(1, Math.ceil(days / 7));
+  const cycleLabel = document.getElementById('recoveryCycleLabel');
+  if (cycleLabel) cycleLabel.textContent = '📅 本周期第' + currentWeek + '周';
+}
+
+// ============================================================
+//  XP & LEVEL SYSTEM
+// ============================================================
+const LS_XP = 'jse_xp';
+const LS_LEVEL = 'jse_level';
+const LS_TASKCOUNT = 'jse_tasks';
+const LS_RELAUNCH = 'jse_relapse_count';
+
+function getXP() { return parseInt(localStorage.getItem(LS_XP) || '0', 10); }
+function setXP(n) { localStorage.setItem(LS_XP, String(n)); }
+function getLevel() { return parseInt(localStorage.getItem(LS_LEVEL) || '1', 10); }
+function setLevel(n) { localStorage.setItem(LS_LEVEL, String(n)); }
+function getTaskCount() { return parseInt(localStorage.getItem(LS_TASKCOUNT) || '0', 10); }
+function addTaskCount(n) { localStorage.setItem(LS_TASKCOUNT, String(getTaskCount() + n)); }
+function getRelapseCount() { return parseInt(localStorage.getItem(LS_RELAUNCH) || '0', 10); }
+function addRelapseCount() { localStorage.setItem(LS_RELAUNCH, String(getRelapseCount() + 1)); }
+
+// XP needed per level: 100 * level
+function xpForLevel(lv) { return lv * 100; }
+
+function addXP(amount) {
+  let xp = getXP();
+  let lv = getLevel();
+  xp += amount;
+  const needed = xpForLevel(lv);
+  while (xp >= needed) {
+    xp -= needed;
+    lv++;
+    showToast('🎉 升级！现在是 Lv.' + lv + '！');
+  }
+  setXP(xp);
+  setLevel(lv);
+  updateXPAndLevelUI();
+}
+
+function updateXPAndLevelUI() {
+  const xp = getXP();
+  const lv = getLevel();
+  const needed = xpForLevel(lv);
+  const pct = Math.min(100, Math.round(xp / needed * 100));
+
+  document.getElementById('xpCurrent').textContent = xp;
+  document.getElementById('xpMax').textContent = needed;
+  document.getElementById('xpToNext').textContent = '升级还需 ' + (needed - xp) + ' XP';
+  const bar = document.getElementById('xpBar');
+  if (bar) bar.style.width = pct + '%';
+
+  const levelBadge = document.getElementById('profileLevelBadge');
+  if (levelBadge) levelBadge.textContent = 'Lv.' + lv;
+
+  const statLv = document.getElementById('statLevel');
+  if (statLv) statLv.textContent = 'Lv.' + lv;
+
+  const levelTitles = ['','萌新修士','修行学徒','初级戒士','中级戒师','高级戒者','资深戒王','大师级戒圣','传说级戒神','当代Sigma','肉身成圣'];
+  const title = levelTitles[Math.min(lv, levelTitles.length - 1)];
+  document.getElementById('profileTitle').textContent = '✨ ' + title;
+}
+
+function updateProfileStats() {
+  const days = getStreakDays();
+  const relapses = getRelapseCount();
+  const tasks = getTaskCount();
+  const taskRate = tasks > 0 ? Math.min(95, Math.round(tasks * 7 / Math.max(1, days))) : 0;
+  document.getElementById('pstatDays').textContent = days;
+  document.getElementById('pstatRelapse').textContent = relapses;
+  document.getElementById('pstatTaskRate').textContent = taskRate + '%';
+}
+
+// ============================================================
+//  QUIZ DATA
+// ============================================================
+const QUIZ = [
+  {
+    q: '兄弟，先说实话 👀 你平均多久会看一次那类内容？',
+    opts: [
+      { icon:'😇', text:'基本没有，偶尔（每月1-2次）', score:1 },
+      { icon:'😅', text:'每周1-2次，习惯性的', score:2 },
+      { icon:'😬', text:'每周3-5次，有点停不下来', score:3 },
+      { icon:'😰', text:'几乎每天，有时一天多次', score:4 },
+    ]
+  },
+  {
+    q: '当你想戒的时候，通常能撑多久？',
+    opts: [
+      { icon:'🏆', text:'超过1个月，我意志力还行', score:1 },
+      { icon:'💪', text:'1-2周，但最终还是破了', score:2 },
+      { icon:'😤', text:'3-7天，撑不住', score:3 },
+      { icon:'😭', text:'不到3天，甚至当天就破', score:4 },
+    ]
+  },
+  {
+    q: '你觉得这个习惯对你的生活影响有多大？',
+    opts: [
+      { icon:'🙂', text:'影响不大，可以控制', score:1 },
+      { icon:'😐', text:'有些影响，精力状态一般', score:2 },
+      { icon:'😔', text:'明显影响学习/工作/社交', score:3 },
+      { icon:'😞', text:'严重影响，感到羞耻和自我厌恶', score:4 },
+    ]
+  },
+  {
+    q: '你在"想看"的时候，脑子里会有什么？',
+    opts: [
+      { icon:'🌀', text:'偶尔有念头，但可以转移', score:1 },
+      { icon:'🌊', text:'念头比较强烈，需要努力忽略', score:2 },
+      { icon:'🔥', text:'脑子里画面停不下来，很难受', score:3 },
+      { icon:'💀', text:'完全被冲动淹没，没法正常思考', score:4 },
+    ]
+  },
+  {
+    q: '最后一题，你现在下决心戒色的原因是？',
+    opts: [
+      { icon:'💡', text:'预防为主，想养成更好习惯', score:1 },
+      { icon:'📈', text:'提升状态，变得更有竞争力', score:2 },
+      { icon:'💔', text:'已经影响到了重要的事/关系', score:3 },
+      { icon:'🆘', text:'到了必须改变的地步了', score:4 },
+    ]
+  }
+];
+
+const PLANS = {
+  low: {
+    emoji: '🌱',
+    badge: '轻度习惯型',
+    badgeClass: 'level-low',
+    title: '你的基础还不错，但别大意',
+    desc: '你的色瘾评估为轻度。你仍有较强的自控基础，但习惯已经在悄悄形成。现在开始是最好的时机——趁着根还浅，连根拔除。',
+    goal: 90,
+    planTitle: '📋 长期强化方案（目标：90天）',
+    items: [
+      { icon:'🎯', text:'设立90天长期目标，建立健康的行为替代' },
+      { icon:'🏃', text:'每日运动30分钟，把多余精力转化为动力' },
+      { icon:'📓', text:'每周写1-2篇戒色日记，追踪情绪变化' },
+      { icon:'🔒', text:'设置设备内容过滤，减少被动诱发' },
+    ]
+  },
+  mid: {
+    emoji: '⚡',
+    badge: '中度成瘾型',
+    badgeClass: 'level-mid',
+    title: '已经有些深了，但还没到最糟',
+    desc: '你的色瘾评估为中度。大脑的奖励回路已经被训练到"习惯性寻求"状态，需要系统性策略来重塑神经通路。这场仗需要战术，不只是意志力。',
+    goal: 60,
+    planTitle: '📋 周期强化方案（目标：60天）',
+    items: [
+      { icon:'📅', text:'以"7天小目标"为单位，逐步延长周期' },
+      { icon:'🚫', text:'识别并避开你的高危触发点（时间/地点/情绪）' },
+      { icon:'🏋️', text:'每日高强度运动，主动消耗多余荷尔蒙' },
+      { icon:'📓', text:'每日写冲动日记，记录每次冲动的来源和应对' },
+    ]
+  },
+  high: {
+    emoji: '🆘',
+    badge: '重度依赖型',
+    badgeClass: 'level-high',
+    title: '情况比较严重，但你能赢',
+    desc: '你的色瘾评估为重度。请记住：这不是你的错，这是大脑被多巴胺劫持的结果。我们不提倡严苛惩罚，而是帮你用科学方法一步步夺回控制权。',
+    goal: 30,
+    planTitle: '📋 短周期重建方案（先做到30天）',
+    items: [
+      { icon:'⏰', text:'先设3天小目标，每次成功就庆祝——积累成功感' },
+      { icon:'📵', text:'物理隔离：删除相关APP，设置最严格的内容过滤' },
+      { icon:'🆘', text:'建立即时救援反应：冲动时立刻切换到此APP' },
+      { icon:'💬', text:'强烈建议加入戒色社群，孤军奋战成功率很低' },
+    ]
+  }
+};
+
+// ============================================================
+//  QUIZ STATE
+// ============================================================
+let currentQ = 0;
+let scores = [];
+let selectedIdx = -1;
+let userPlan = null;
+
+function initQuiz() {
+  renderQuizDots();
+  renderQuestion(0);
+  document.getElementById('quizCard').style.display = 'block';
+}
+
+function renderQuizDots() {
+  const dots = document.getElementById('quizDots');
+  dots.innerHTML = '';
+  for (let i = 0; i < QUIZ.length; i++) {
+    const d = document.createElement('div');
+    d.className = 'quiz-progress-dot' + (i < currentQ ? ' done' : i === currentQ ? ' active' : '');
+    dots.appendChild(d);
+  }
+}
+
+function renderQuestion(idx) {
+  const q = QUIZ[idx];
+  document.getElementById('quizQNum').textContent = `问题 ${idx + 1} / ${QUIZ.length}`;
+  document.getElementById('quizQText').textContent = q.q;
+  const optsEl = document.getElementById('quizOpts');
+  optsEl.innerHTML = '';
+  q.opts.forEach((o, i) => {
+    const div = document.createElement('div');
+    div.className = 'quiz-opt' + (selectedIdx === i ? ' selected' : '');
+    div.innerHTML = `<span class="quiz-opt-icon">${o.icon}</span><span>${o.text}</span>`;
+    div.onclick = () => selectOpt(i, div);
+    optsEl.appendChild(div);
+  });
+  selectedIdx = -1;
+  document.getElementById('quizNextBtn').classList.remove('ready');
+  document.getElementById('quizNextBtn').textContent = idx === QUIZ.length - 1 ? '查看我的方案 🎯' : '下一题 →';
+}
+
+function selectOpt(idx, el) {
+  document.querySelectorAll('.quiz-opt').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedIdx = idx;
+  document.getElementById('quizNextBtn').classList.add('ready');
+}
+
+function quizNext() {
+  if (selectedIdx === -1) return;
+  scores.push(QUIZ[currentQ].opts[selectedIdx].score);
+  currentQ++;
+  if (currentQ < QUIZ.length) {
+    renderQuizDots();
+    renderQuestion(currentQ);
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  const total = scores.reduce((a, b) => a + b, 0);
+  const max = QUIZ.length * 4;
+  const pct = total / max;
+  let level = pct <= 0.4 ? 'low' : pct <= 0.65 ? 'mid' : 'high';
+  userPlan = PLANS[level];
+  document.getElementById('quizCard').style.display = 'none';
+  const rc = document.getElementById('resultCard');
+  rc.style.display = 'block';
+  document.getElementById('resultEmoji').textContent = userPlan.emoji;
+  const badge = document.getElementById('resultBadge');
+  badge.textContent = userPlan.badge;
+  badge.className = 'result-level-badge ' + userPlan.badgeClass;
+  document.getElementById('resultTitle').textContent = userPlan.title;
+  document.getElementById('resultDesc').textContent = userPlan.desc;
+  const items = document.getElementById('resultPlanItems');
+  items.innerHTML = '';
+  userPlan.items.forEach(item => {
+    const d = document.createElement('div');
+    d.className = 'result-plan-item';
+    d.innerHTML = `<span class="result-plan-bullet">${item.icon}</span><span>${item.text}</span>`;
+    items.appendChild(d);
+  });
+}
+
+function enterApp() {
+  document.getElementById('quizOverlay').style.display = 'none';
+  document.getElementById('statusBar').style.display = 'flex';
+  document.getElementById('bottomNav').style.display = 'flex';
+  document.getElementById('themeFab').style.display = 'flex';
+  document.querySelectorAll('.screen').forEach(s => s.style.display = '');
+  switchTab('home');
+  applyPlanToUI();
+  // Load saved days and update all UI
+  const savedDays = getStreakDays();
+  updateDayCountUI(savedDays);
+  buildHeatmap();
+  initRecoveryUI();
+  updateXPAndLevelUI();
+  updateProfileStats();
+  // Show daily checkin if not done today
+  if (shouldShowCheckin()) {
+    setTimeout(() => openCheckin(), 600);
+  }
+}
+
+function applyPlanToUI() {
+  if (!userPlan) return;
+  const goal = userPlan.goal;
+  const levelMap = { low:'🌱 长期强化型', mid:'⚡ 周期强化型', high:'🆘 短周期重建型' };
+  const levelKey = Object.keys(PLANS).find(k => PLANS[k] === userPlan);
+  // Plan badge on ring
+  const pbHome = document.getElementById('planBadgeHome');
+  const colors = { low:'rgba(76,175,80,0.2)', mid:'rgba(255,152,0,0.2)', high:'rgba(255,101,132,0.2)' };
+  const textColors = { low:'#4CAF50', mid:'#FF9800', high:'var(--secondary)' };
+  pbHome.textContent = userPlan.badge + ' · 目标' + goal + '天';
+  pbHome.style.background = colors[levelKey];
+  pbHome.style.color = textColors[levelKey];
+  pbHome.style.border = '1px solid ' + textColors[levelKey];
+  // Ring goal
+  document.getElementById('ringGoalLabel').textContent = '目标 ' + goal + ' 天';
+  // Profile
+  const pnames = { low:'🌱 自律修行者', mid:'⚡ 意志觉醒者', high:'🆘 浴火重生者' };
+  document.getElementById('profileTitle').textContent = pnames[levelKey];
+  document.getElementById('profilePlanName').textContent = levelMap[levelKey];
+  const pdescs = {
+    low:'长期坚持型，90天目标，稳扎稳打',
+    mid:'周期强化型，60天目标，系统重建',
+    high:'短周期重建，先做到3天→7天→30天'
+  };
+  document.getElementById('profilePlanDesc').textContent = pdescs[levelKey];
+  document.getElementById('settingsGoal').textContent = '当前目标：' + goal + '天';
+}
+
+// ============================================================
+//  APP FUNCTIONS
+// ============================================================
+function switchTab(tab) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('screen-' + tab).classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+  if (tab === 'journal') document.getElementById('nav-journal').classList.remove('has-dot');
+  if (tab === 'progress') {
+    initRecoveryUI();
+    // Update streak days display on recovery header
+    const days = getStreakDays();
+    const currentWeek = Math.max(1, Math.ceil(days / 7));
+    const cycleLabel = document.getElementById('recoveryCycleLabel');
+    if (cycleLabel) cycleLabel.textContent = '📅 本周期第' + currentWeek + '周';
+  }
+}
+
+function initRing() {
+  const days = getStreakDays();
+  const total = userPlan ? userPlan.goal : 90;
+  const circumference = 2 * Math.PI * 90;
+  const offset = circumference - (Math.min(days, total) / total) * circumference;
+  const ring = document.getElementById('ringProgress');
+  ring.style.strokeDasharray = circumference;
+  ring.style.strokeDashoffset = circumference;
+  setTimeout(() => { ring.style.strokeDashoffset = offset; }, 300);
+}
+
+function buildHeatmap() {
+  const grid = document.getElementById('heatmapGrid');
+  if (!grid || grid.children.length > 0) return;
+  ['日','一','二','三','四','五','六'].forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'heatmap-day-label';
+    el.textContent = d;
+    grid.appendChild(el);
+  });
+  const days = getStreakDays();
+  for (let i = 0; i < Math.max(days, 7); i++) {
+    const cell = document.createElement('div');
+    const lvl = i < days ? Math.min(4, Math.floor(Math.random() * 3) + 2) : 0;
+    cell.className = 'heatmap-cell level-' + lvl;
+    if (i === days - 1 && days > 0) cell.classList.add('today');
+    cell.title = `戒色第${i+1}天`;
+    cell.onclick = () => showToast(`🔥 戒色第${i+1}天已打卡`);
+    grid.appendChild(cell);
+  }
+}
+
+function toggleTask(el) {
+  const was = el.classList.contains('completed');
+  el.classList.toggle('completed');
+  if (!was) {
+    const xpText = el.querySelector('.task-xp').textContent;
+    const xpNum = parseInt(xpText.replace(/\D/g, ''), 10) || 10;
+    addXP(xpNum);
+    addTaskCount(1);
+    updateXPAndLevelUI();
+    updateProfileStats();
+    showToast('✅ 完成！+' + xpNum + ' XP — 继续撑！');
+  } else {
+    showToast('↩️ 已取消');
+  }
+}
+
+function selectMood(el) {
+  document.querySelectorAll('.mood-item').forEach(m => m.classList.remove('active'));
+  el.classList.add('active');
+  const e = el.querySelector('.mood-emoji').textContent;
+  const n = el.querySelector('.mood-name').textContent;
+  showToast(e + ' ' + n);
+}
+
+let currentUrge = 0;
+function setUrge(el, val) {
+  currentUrge = val;
+  document.querySelectorAll('.urge-step').forEach((s, i) => {
+    s.classList.toggle('active', i < val);
+  });
+  const labels = ['','微弱','轻微','有点','中等','比较强','挺强的','很强','非常强','极度强烈','🔥快破戒了！'];
+  document.getElementById('urgeLevelText').textContent = `${val}/10 · ${labels[val]}`;
+  if (val >= 8) { setTimeout(() => openModal(), 300); }
+}
+
+function saveJournalWithXP() {
+  addXP(30);
+  updateXPAndLevelUI();
+  updateProfileStats();
+  showToast('✅ 已保存！+30 XP，继续撑！');
+}
+
+function fillPrompt(text) {
+  const ta = document.getElementById('journalTA');
+  ta.value = text;
+  ta.focus();
+  const end = ta.value.length;
+  ta.setSelectionRange(end, end);
+}
+
+const quotes = [
+  { text:'那5秒的快感，换的是3天的无力感和眼神涣散。真的值？', author:'— 过来人' },
+  { text:'你的大脑不是在享受，是在被劫持。每次抗拒，都是在夺回控制权。', author:'— 神经科学' },
+  { text:'戒色不是压制欲望，是升华精气神。这一滴，能让你多打一小时球。', author:'— 中医养生' },
+  { text:'那些在你面前抬不起头的时候，都是有代价的。你知道代价是什么。', author:'— 自省时刻' },
+  { text:'你不是在"忍着"，你是在重新训练你的大脑，这需要时间，但值得。', author:'— 心理学原理' },
+  { text:'Sigma不是天生的，是用无数次"不"锻造出来的。', author:'— 自律哲学' },
+  { text:'破戒之后那几秒，对比接下来三天的颓废。哪个更值？你心里清楚。', author:'— 理性复盘' },
+];
+let quotIdx = 0;
+function refreshMotiv(e) {
+  e.stopPropagation();
+  quotIdx = (quotIdx + 1) % quotes.length;
+  document.getElementById('motivText').textContent = quotes[quotIdx].text;
+  document.getElementById('motivAuthor').textContent = quotes[quotIdx].author;
+  showToast('🔄 换一条');
+}
+
+function startBreathe(el) {
+  let state = 0;
+  const phases = ['🌬️ 吸气 4秒...', '😶 屏住 7秒...', '😮‍💨 呼气 8秒...'];
+  const durations = [4000, 7000, 8000];
+  function next() {
+    showToast(phases[state % 3]);
+    state++;
+    if (state <= 9) setTimeout(next, durations[(state-1) % 3]);
+    else showToast('✅ 冲动已退，你赢了这一局！');
+  }
+  next();
+}
+
+let isDark = true;
+function toggleTheme(toggle) {
+  isDark = !isDark;
+  document.documentElement.setAttribute('data-theme', isDark ? '' : 'light');
+  const fab = document.querySelector('.theme-fab');
+  if (fab) fab.textContent = isDark ? '☀️' : '🌙';
+  if (toggle) toggle.classList.toggle('on', isDark);
+  showToast(isDark ? '🌙 深色模式' : '☀️ 浅色模式');
+}
+
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  showToast(el.classList.contains('on') ? '🔔 提醒已开启' : '🔕 提醒已关闭');
+}
+
+function openModal() {
+  document.getElementById('emergencyModal').classList.add('open');
+}
+function closeModal(e) {
+  if (e.target === e.currentTarget) document.getElementById('emergencyModal').classList.remove('open');
+}
+function closeModalAndToast(msg) {
+  document.getElementById('emergencyModal').classList.remove('open');
+  setTimeout(() => showToast(msg), 200);
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Journal tag toggle
+document.querySelectorAll('.journal-actions .journal-tag').forEach(tag => {
+  tag.addEventListener('click', () => tag.classList.toggle('active'));
+});
+
+// ============================================================
+//  BOOT: Start Quiz
+// ============================================================
+window.addEventListener('load', () => {
+  setTimeout(initQuiz, 400);
+});
+</script>
+</body>
+</html>
